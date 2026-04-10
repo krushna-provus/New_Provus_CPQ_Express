@@ -405,6 +405,10 @@ public with sharing class QuoteService {
         attachment.setFileName(cv.PathOnClient);
         attachment.setBody(cv.VersionData);
         attachment.setContentType('application/pdf');
-        mail.setFileAttachments(new List<Messaging.EmailFileAttachment>{attachment});
+        Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{mail});
+    }
+
+    public static List<Quote__c> getDraftQuotes() {
+        return QuoteDAO.getAllQuotes();
     }
 }

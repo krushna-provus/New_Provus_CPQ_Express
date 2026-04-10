@@ -6,8 +6,13 @@ public with sharing class QuoteController {
     }
 
     @AuraEnabled
-    public static Id createQuoteWithLines(String requestJson) {
+    public static Id saveQuote(String requestJson) {
         return QuoteService.createQuoteWithLines(requestJson);
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<Quote__c> getDraftQuotes() {
+        return QuoteService.getDraftQuotes();
     }
 
     @AuraEnabled
