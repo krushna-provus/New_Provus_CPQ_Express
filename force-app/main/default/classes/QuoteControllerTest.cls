@@ -48,7 +48,7 @@ private class QuoteControllerTest {
         };
 
         Test.startTest();
-        Id qId = QuoteController.saveQuote(JSON.serialize(req));
+        Id qId = QuoteController.createQuoteWithLines(JSON.serialize(req));
         Test.stopTest();
         
         System.assertNotEquals(null, qId);

@@ -258,7 +258,7 @@ export default class ExpressAppShell extends LightningElement {
         return [
             { label: '#', fieldName: 'serialNumber', type: 'number', initialWidth: 50 },
             { label: 'Name', fieldName: 'Name', type: 'button', typeAttributes: { label: { fieldName: 'Name' }, name: 'view_record', variant: 'base' }, cellAttributes: { class: 'slds-text-title_bold' } },
-            { label: 'Account Number', fieldName: 'AccountNumber', type: 'text', hideInQuickAdd: true },
+            { label: 'Account Number', fieldName: 'AccountNumber', type: 'text', initialWidth: 120, hideInQuickAdd: true },
             { 
                 label: 'Type', 
                 fieldName: 'Type', 
@@ -597,6 +597,12 @@ export default class ExpressAppShell extends LightningElement {
         this.showRecordDetailModal = false;
         this.detailRecordId = '';
         this.detailObjectApiName = '';
+    }
+
+    handleOpenAccountDetail(event) {
+        this.detailRecordId = event.detail.accountId;
+        this.detailObjectApiName = 'Account';
+        this.showRecordDetailModal = true;
     }
 
     handleDetailSubmit() {

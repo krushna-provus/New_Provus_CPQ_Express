@@ -80,38 +80,9 @@
     padding-left: calc(1rem - 3px);
 }
 
-/* Footer Section */
+/* Footer Section (Collapsed or removed) */
 .sidebar-footer {
-    border-top: 1px solid #dddbda;
-    padding: 1rem;
-    flex-shrink: 0;
-    margin-top: auto;
-}
-
-.sidebar-footer .slds-nav-vertical__action,
-.sidebar-footer .slds-nav-vertical__action.active {
-    background-color: #0176d3;
-    color: #ffffff !important;
-    border-radius: 4px;
-    justify-content: center;
-    font-weight: 700;
-    transition: all 0.2s ease;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    border: none;
-    padding: 0.75rem 1rem;
-}
-
-.sidebar-footer .slds-nav-vertical__action:hover,
-.sidebar-footer .slds-nav-vertical__action.active:hover {
-    background-color: #015ba1;
-    color: #ffffff !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
-}
-
-.sidebar-footer .slds-nav-vertical__action lightning-icon {
-    --slds-c-icon-color-foreground-default: #ffffff;
-    margin-right: 0.5rem;
+    display: none;
 }
 
 /* Scrollbar */

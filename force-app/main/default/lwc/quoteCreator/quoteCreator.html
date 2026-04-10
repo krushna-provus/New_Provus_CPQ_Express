@@ -104,7 +104,9 @@
                                 <div class="slds-col">
                                     <div class="slds-form-element">
                                         <label class="slds-form-element__label slds-text-color_weak">Account</label>
-                                        <div class="slds-form-element__control slds-text-body_regular" style="font-weight: 600; color: #0176d3;">{accountName}</div>
+                                        <div class="slds-form-element__control slds-text-body_regular" style="font-weight: 600;">
+                                            <a href="javascript:void(0);" onclick={handleViewAccount} class="account-link">{accountName}</a>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="slds-col">
@@ -857,7 +859,7 @@
                                             </td>
                                             <td>
                                                 <div class="slds-grid slds-grid_vertical-align-center">
-                                                    <lightning-formatted-number value={file.margin} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                                    <lightning-formatted-number value={file.margin} minimum-fraction-digits="2" maximum-fraction-digits="2"></lightning-formatted-number>%
                                                 </div>
                                             </td>
                                             <td class="slds-text-color_weak">{file.relativeTime}</td>
