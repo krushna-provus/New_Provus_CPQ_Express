@@ -6,7 +6,7 @@ public with sharing class QuoteController {
     }
 
     @AuraEnabled
-    public static Id saveQuote(String requestJson) {
+    public static Id createQuoteWithLines(String requestJson) {
         return QuoteService.createQuoteWithLines(requestJson);
     }
 
@@ -56,7 +56,7 @@ public with sharing class QuoteController {
     }
 
     @AuraEnabled
-    public static void sendQuoteEmail(Id contentVersionId, List<Id> contactIds, String manualEmails, String subject, String body) {
-        QuoteService.sendQuoteEmail(contentVersionId, contactIds, manualEmails, subject, body);
+    public static void sendQuoteEmail(Id contentVersionId, Id quoteId, List<Id> contactIds, String manualEmails, String subject, String body) {
+        QuoteService.sendQuoteEmail(contentVersionId, quoteId, contactIds, manualEmails, subject, body);
     }
 }

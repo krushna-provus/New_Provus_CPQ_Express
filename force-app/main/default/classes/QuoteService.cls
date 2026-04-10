@@ -348,45 +348,44 @@ public with sharing class QuoteService {
 
 
     @AuraEnabled
-    public static void sendQuoteEmail(Id contentVersionId, List<Id> contactIds, String manualEmails, String subject, String body) {
+    public static void sendQuoteEmail(Id contentVersionId, Id quoteId, List<Id> contactIds, String manualEmails, String subject, String body) {
         // 1. Fetch File Content
         ContentVersion cv = DocumentDAO.getVersionById(contentVersionId);
 
-        List<Messaging.SingleEmailMessage> emails = new List<Messaging.SingleEmailMessage>();
-        
-        // 2. Add Contact-based Recipient emails
-        for (Id cid : contactIds) {
-            Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
-            mail.setTargetObjectId(cid);
-            mail.setTreatTargetObjectAsRecipient(true);
-            mail.setSaveAsActivity(true); 
-            
-            setupEmailTemplate(mail, subject, body, cv);
-            emails.add(mail);
+        // 2. Consolidate ALL Recipients (to avoid SINGLE_EMAIL_LIMIT_EXCEEDED)
+        Set<String> allRecipientEmails = new Set<String>();
+
+        // 2a. Add Contact-based Recipient emails
+        if (contactIds != null && !contactIds.isEmpty()) {
+            for (Contact c : [SELECT Email FROM Contact WHERE Id IN :contactIds]) {
+                if (String.isNotBlank(c.Email)) allRecipientEmails.add(c.Email);
+            }
         }
 
-        // 3. Add Additional Manual Recipient emails
+        // 2b. Add Additional Manual Recipient emails
         if (String.isNotBlank(manualEmails)) {
-            List<String> adhocRecipients = manualEmails.split('[,;\\s]+');
-            List<String> validEmails = new List<String>();
-            for (String email : adhocRecipients) {
-                if (String.isNotBlank(email.trim())) validEmails.add(email.trim());
-            }
-
-            if (!validEmails.isEmpty()) {
-                Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
-                mail.setToAddresses(validEmails);
-                setupEmailTemplate(mail, subject, body, cv);
-                emails.add(mail);
+            for (String email : manualEmails.split('[,;\\s]+')) {
+                if (String.isNotBlank(email.trim())) allRecipientEmails.add(email.trim());
             }
         }
 
-        if (emails.isEmpty()) {
-            throw new AuraHandledException('No recipients selected.');
+        if (allRecipientEmails.isEmpty()) {
+            throw new AuraHandledException('No recipients selected');
         }
+
+        // 3. Create Consolidate Email (1 dispatch = 1 limit unit)
+        Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
+        
+        // Use BCC for privacy and To for the sender/generic placeholder
+        mail.setBccAddresses(new List<String>(allRecipientEmails));
+        mail.setToAddresses(new List<String>{ UserInfo.getUserEmail() }); // Send to self so "To" is not empty
+        mail.setSaveAsActivity(true); 
+        mail.setWhatId(quoteId); 
+        
+        setupEmailTemplate(mail, subject, body, cv);
 
         // 4. Send and Check Results
-        List<Messaging.SendEmailResult> results = Messaging.sendEmail(emails);
+        List<Messaging.SendEmailResult> results = Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{ mail });
         for (Messaging.SendEmailResult res : results) {
             if (!res.isSuccess()) {
                 throw new AuraHandledException('Email Dispatch Failed: ' + res.getErrors()[0].getMessage());
@@ -405,7 +404,8 @@ public with sharing class QuoteService {
         attachment.setFileName(cv.PathOnClient);
         attachment.setBody(cv.VersionData);
         attachment.setContentType('application/pdf');
-        Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{mail});
+        
+        mail.setFileAttachments(new List<Messaging.EmailFileAttachment>{attachment});
     }
 
     public static List<Quote__c> getDraftQuotes() {

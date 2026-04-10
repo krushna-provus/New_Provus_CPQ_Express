@@ -176,6 +176,8 @@ export default class RecordListView extends LightningElement {
                     // Extremely safe relationship mapping
                     accountName: record.Account__r ? record.Account__r.Name : 'N/A',
                     createdByName: record.CreatedBy ? record.CreatedBy.Name : 'N/A',
+                    // Force AccountNumber visibility (sometimes missing from Proxy keys if null)
+                    AccountNumber: record.AccountNumber || '',
                     // Percentage Fields (datatable expects 0.1 for 10%)
                     Discount__c: record.Discount__c ? (record.Discount__c / 100) : 0,
                     Margin__c: record.Margin__c ? (record.Margin__c / 100) : 0

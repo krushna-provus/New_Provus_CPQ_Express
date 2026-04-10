@@ -23,7 +23,8 @@ export default class NavigationSidebar extends LightningElement {
         { id: 'resources', label: 'Resource Roles',  icon: 'standard:people',      route: 'resources',  type: 'Resources' },
         { id: 'products',  label: 'Products',        icon: 'standard:product',     route: 'products',   type: 'Products' },
         { id: 'addons',    label: 'Add-ons',         icon: 'standard:service_contract', route: 'addons',  type: 'Addons' },
-        { id: 'aiassistant',label: 'AI Assistant',    icon: 'utility:sparkle',      route: 'aiassistant' }
+        { id: 'aiassistant',label: 'AI Assistant',    icon: 'utility:sparkle',      route: 'aiassistant' },
+        { id: 'settings',  label: 'Settings',        icon: 'utility:settings',     route: 'settings',     adminOnly: true }
     ];
 
     get menuItems() {
@@ -40,10 +41,6 @@ export default class NavigationSidebar extends LightningElement {
                 computedClass: 'slds-nav-vertical__action' + (item.id === this.activeItem ? ' active' : '')
             }));
     }
-
-    footerItemsRaw = [
-        { id: 'settings',  label: 'Settings',        icon: 'utility:settings',        route: 'settings', computedClass: 'menu-btn' }
-    ];
 
     @track footerItems = [];
 
@@ -102,17 +99,7 @@ export default class NavigationSidebar extends LightningElement {
     // FIX: drive active styling from data, not template method calls
     _updateComputedClasses() {
         // menuItems is now a getter, no need to update it here
-        this.footerItems = this.footerItemsRaw
-            .filter(item => {
-                if (item.id === 'settings') {
-                    return (this.userPersona === 'Admin' || this.userPersona === 'Manager');
-                }
-                return true;
-            })
-            .map(item => ({
-                ...item,
-                computedClass: 'slds-nav-vertical__action' + (item.id === this.activeItem ? ' active' : '')
-            }));
+        this.footerItems = [];
     }
 
     getRouteById(itemId) {

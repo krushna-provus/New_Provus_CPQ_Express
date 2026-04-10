@@ -1142,6 +1142,14 @@ export default class QuoteCreator extends NavigationMixin(LightningElement) {
         this.additionalEmailRecipients = event.detail.value;
     }
 
+    handleViewAccount() {
+        if (this.quote && this.quote.Account__c) {
+            this.dispatchEvent(new CustomEvent('viewaccount', {
+                detail: { accountId: this.quote.Account__c }
+            }));
+        }
+    }
+
     async handleSendEmail() {
         if (this.selectedContactIds.length === 0 && !this.additionalEmailRecipients?.trim()) {
             this.showToast('Warning', 'Please select a contact or enter an additional email address.', 'warning');
@@ -1152,6 +1160,7 @@ export default class QuoteCreator extends NavigationMixin(LightningElement) {
         try {
             await sendQuoteEmail({
                 contentVersionId: this.selectedVersionId,
+                quoteId: this.quoteId,
                 contactIds: this.selectedContactIds,
                 manualEmails: this.additionalEmailRecipients,
                 subject: this.emailSubject,

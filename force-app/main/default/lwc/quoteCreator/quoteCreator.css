@@ -133,6 +133,17 @@
     margin-top: 2rem;
 }
 
+.account-link {
+    color: #0176d3;
+    text-decoration: none;
+    transition: color 0.1s ease;
+}
+
+.account-link:hover {
+    color: #014486;
+    text-decoration: underline;
+}
+
 .chart-column {
     display: flex;
     flex-direction: column;

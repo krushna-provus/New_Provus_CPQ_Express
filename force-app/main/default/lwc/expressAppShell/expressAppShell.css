@@ -15,3 +15,27 @@
     flex: 1;
     min-height: 100vh;
 }
+
+/* Modal Styling */
+.slds-modal__close {
+    background: #1b2735 !important;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    top: 1rem;
+    right: 1.5rem;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    border: 2px solid white;
+    transition: all 0.2s ease;
+}
+
+.slds-modal__close:hover {
+    transform: scale(1.1);
+    background: #000 !important;
+}
+
+.slds-modal__header {
+    background: #f8fafc;
+    border-bottom: 2px solid #e2e8f0;
+    padding: 1.5rem;
+}

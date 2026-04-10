@@ -83,12 +83,18 @@ public with sharing class UserManagerController {
                 if (m != null) managerId = m.Id;
             }
             
-            // 2. Create User Record
+            // 2. Create User Record with Unique Username Suffix
+            // Salesforce usernames must be globally unique across all orgs.
+            String uniqueUsername = username;
+            if (!uniqueUsername.contains('.cpqexp')) {
+                uniqueUsername += '.cpqexp';
+            }
+
             User newUser = new User(
                 FirstName = firstName,
                 LastName = lastName,
                 Email = email,
-                Username = username,
+                Username = uniqueUsername,
                 Alias = (lastName.length() > 8 ? lastName.substring(0, 8) : lastName),
                 ProfileId = p.Id,
                 EmailEncodingKey = 'UTF-8',
