@@ -1,0 +1,67 @@
+<template>
+    <div class={sidebarClass}>
+
+        <!-- Sidebar Header (FIXED) -->
+        <div class="sidebar-header">
+            <template if:true={isOpen}>
+                <div class="logo-section">
+                    <img src={provusSymbol} alt="Provus Logo" class="logo-img slds-m-right_small" />
+                    <span class="logo-text">CPQ Express</span>
+                </div>
+            </template>
+
+            <lightning-button-icon
+                icon-name={toggleIcon}
+                variant="bare"
+                title={toggleTitle}
+                onclick={toggleSidebar}
+                class={toggleButtonClass}>
+            </lightning-button-icon>
+        </div>
+
+        <!-- Navigation (NATIVE SLDS) -->
+        <nav class="slds-nav-vertical slds-nav-vertical_shade sidebar-nav" aria-label="Project navigation">
+            <div class="slds-nav-vertical__section">
+                <ul class="menu-list">
+                    <template for:each={menuItems} for:item="item">
+                        <li key={item.id} class="slds-nav-vertical__item">
+                            <a href="javascript:void(0);" 
+                               class={item.computedClass} 
+                               data-item-id={item.id}
+                               onclick={handleMenuClick}>
+                                <lightning-icon icon-name={item.icon} size="x-small" class="slds-m-right_small"></lightning-icon>
+                                <template if:true={isOpen}>
+                                    <span class="slds-nav-vertical__label">{item.label}</span>
+                                </template>
+                            </a>
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Footer (CONDITIONAL) -->
+        <template if:true={footerItems.length}>
+            <div class="sidebar-footer">
+                <nav class="slds-nav-vertical">
+                    <ul>
+                        <template for:each={footerItems} for:item="item">
+                            <li key={item.id} class="slds-nav-vertical__item">
+                                <a href="javascript:void(0);" 
+                                   class={item.computedClass} 
+                                   data-item-id={item.id}
+                                   onclick={handleMenuClick}>
+                                    <lightning-icon icon-name={item.icon} size="x-small" class="slds-m-right_small"></lightning-icon>
+                                    <template if:true={isOpen}>
+                                        <span class="slds-nav-vertical__label">{item.label}</span>
+                                    </template>
+                                </a>
+                            </li>
+                        </template>
+                    </ul>
+                </nav>
+            </div>
+        </template>
+
+    </div>
+</template>

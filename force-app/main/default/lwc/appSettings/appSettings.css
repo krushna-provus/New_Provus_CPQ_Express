@@ -1,0 +1,301 @@
+:host {
+    --sidebar-width: 280px;
+    --primary-color: #0070d2;
+    --bg-light: #f8f9fb;
+    --border-color: #e5e7eb;
+    --text-main: #111827;
+    --text-muted: #6b7280;
+}
+
+.settings-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: white;
+}
+
+/* Horizontal Header and Navigation */
+.settings-header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    padding: 24px 40px 0 40px;
+    flex-shrink: 0;
+}
+
+.settings-info h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.settings-info p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.horizontal-nav {
+    display: flex;
+    gap: 32px;
+    margin-top: 20px;
+}
+
+.nav-item {
+    background: transparent;
+    border: none;
+    padding: 12px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s;
+    border-bottom: 3px solid transparent;
+    position: relative;
+    top: 1px; /* Overlap border */
+}
+
+.nav-item:hover {
+    color: var(--text-main);
+}
+
+.nav-item.active {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+}
+
+.nav-item lightning-icon {
+    --slds-c-icon-color-foreground-default: currentColor;
+}
+
+/* Main Content Styling */
+.main-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px;
+}
+
+.avatar {
+    width: 32px;
+    height: 32px;
+    background: #e5e7eb;
+    color: #4b5563;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background: #10b981;
+    border-radius: 50%;
+}
+
+.last-active {
+    color: var(--text-muted);
+}
+
+/* Role Specific Badges */
+.badge-admin {
+    background-color: #7021e8 !important;
+    color: white !important;
+}
+
+.badge-manager {
+    background-color: #0176d3 !important;
+    color: white !important;
+}
+
+.badge-user {
+    background-color: #f3f3f2;
+    color: #444;
+}
+
+/* Placeholder Styling */
+.placeholder-view {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.placeholder-content {
+    text-align: center;
+}
+
+.placeholder-content h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-top: 16px;
+}
+
+.placeholder-content p {
+    color: var(--text-muted);
+}
+
+.animate-fade {
+    animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* General View Specific Styles */
+.general-view {
+    width: 100%;
+}
+
+.blue-icon {
+    --sds-c-icon-color-foreground-default: #0070d2;
+}
+
+.blue-text {
+    color: #0070d2;
+}
+
+.settings-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.explanation-card {
+    background: #f0f7ff;
+    border: 1px solid #c2e0ff;
+    border-radius: 12px;
+    padding: 32px;
+}
+
+.explanation-card h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a202c;
+}
+
+.highlight-text {
+    font-size: 20px;
+    font-weight: 700;
+    color: #005fb2;
+    margin-top: 4px;
+}
+
+.sub-detail {
+    font-size: 14px;
+    color: #4a5568;
+    margin-top: 4px;
+}
+
+.detail-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #005fb2;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+}
+
+.detail-group p {
+    font-size: 15px;
+    color: #2d3748;
+    line-height: 1.6;
+}
+
+.final-total {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0070d2;
+    margin-top: 8px;
+}
+
+.footer-note {
+    font-size: 13px;
+    color: #718096;
+    line-height: 1.5;
+}
+
+/* Selection Cards UI */
+.selection-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.selection-card {
+    position: relative;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 24px;
+    background: white;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 2px solid transparent;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+}
+
+.selection-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 20px -10px rgba(0, 0, 0, 0.08);
+    border-color: #cbd5e0;
+}
+
+.selection-card.selected {
+    border: 2px solid var(--primary-color);
+    background: #f0f7ff;
+    box-shadow: 0 4px 6px -1px rgba(0, 112, 210, 0.1);
+}
+
+.card-icon {
+    width: 48px;
+    height: 48px;
+    background: #f8f9fb;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s ease;
+}
+
+.selection-card.selected .card-icon {
+    background: #ffffff;
+    transform: scale(1.05);
+}
+
+.card-body h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 4px;
+}
+
+.card-body p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.card-status-icon {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

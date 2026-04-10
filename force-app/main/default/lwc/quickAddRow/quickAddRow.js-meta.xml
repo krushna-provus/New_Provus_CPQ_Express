@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>60.0</apiVersion>
+    <isExposed>false</isExposed>
+    <masterLabel>Quick Add Row</masterLabel>
+    <description>Excel-style inline row for rapid data entry in Provus CPQ Express</description>
+</LightningComponentBundle>

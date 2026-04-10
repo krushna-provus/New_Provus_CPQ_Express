@@ -1,0 +1,218 @@
+<template>
+    <div class="app-container slds-is-relative" onsettingupdate={handleSettingUpdate}>
+        
+        <!-- SIDEBAR -->
+        <c-navigation-sidebar 
+            onitemselected={handleNavigation}
+            onsidebartoggle={handleSidebarToggle}
+            enablement-settings={enablementSettings}>
+        </c-navigation-sidebar>
+
+        <!-- MAIN CONTENT -->
+        <main class={mainContentClass}>
+            
+            <template if:true={isDashboard}>
+                <c-dashboard 
+                    oncreatequote={handleOpenModal} 
+                    onviewquote={handleViewQuote}
+                    enablement-settings={enablementSettings}>
+                </c-dashboard>
+            </template>
+
+            <template if:true={isQuotes}>
+                <c-record-list-view 
+                    title="Quotes" 
+                    description="Manage your sales quotes and proposals"
+                    object-name="Quote__c"
+                    search-fields="Id, Name, Status__c, Total__c, Margin__c, CreatedDate, Account__r.Name, CreatedBy.Name, Quote_Name__c, Discount__c"
+                    columns={quoteColumns}
+                    search-fields-csv="Name, Quote_Name__c"
+                    search-placeholder="Search Quotes by Name"
+                    filters={quoteFilters}
+                    onnewrecord={handleOpenModal}
+                    onrowaction={handleRowAction}
+                    hide-quick-add="true">
+                </c-record-list-view>
+            </template>
+
+            <template if:true={isAccounts}>
+                <c-record-list-view 
+                    title="Accounts" 
+                    description="Manage your customer accounts and relationships"
+                    object-name="Account"
+                    search-fields="Id, Name, AccountNumber, Type, Industry, Website, Phone"
+                    search-fields-csv="Name, AccountNumber"
+                    search-placeholder="Search Accounts by Name or Account Number"
+                    filters={accountFilters}
+                    columns={accountColumns}
+                    onnewrecord={handleOpenModal}
+                    onrowaction={handleRowAction}
+                    auto-quick-add="true">
+                </c-record-list-view>
+            </template>
+
+            <template if:true={isResources}>
+                <c-record-list-view 
+                    title="Resource Roles" 
+                    description="Manage resource roles and billing prices"
+                    object-name="Resource_Role__c"
+                    search-fields="Id, Name, Resource_Name__c, Description__c, Billing_Unit__c, Price__c, Cost__c, Is_Active__c"
+                    columns={resourceColumns}
+                    filters={resourceFilters}
+                    range-field="Price__c"
+                    show-price-range="true"
+                    show-import="true"
+                    search-fields-csv="Resource_Name__c"
+                    search-placeholder="Search Resource Roles by Name"
+                    onnewrecord={handleOpenModal}
+                    onrowaction={handleRowAction}
+                    hide-new={isUserPersona}
+                    hide-quick-add={isUserPersona}
+                    auto-quick-add="true">
+                </c-record-list-view>
+            </template>
+
+            <template if:true={isProducts}>
+                <c-record-list-view 
+                    title="Products" 
+                    description="Manage your products and price books"
+                    object-name="Inventory__c"
+                    search-fields="Id, Name, Inventory_Name__c, Billing_Unit__c, Price__c, Cost__c, Is_Active__c"
+                    columns={inventoryColumns}
+                    base-filter-json={productBaseFilter}
+                    filters={inventoryFilters}
+                    range-field="Price__c"
+                    show-price-range="true"
+                    search-fields-csv="Inventory_Name__c"
+                    search-placeholder="Search Products by Name"
+                    show-import="true"
+                    onnewrecord={handleOpenModal}
+                    onrowaction={handleRowAction}
+                    hide-new={isUserPersona}
+                    hide-quick-add={isUserPersona}
+                    auto-quick-add="true">
+                </c-record-list-view>
+            </template>
+
+            <template if:true={isAddOns}>
+                <c-record-list-view 
+                    title="Add-ons" 
+                    description="Additional services and recurring items"
+                    object-name="Inventory__c"
+                    search-fields="Id, Name, Inventory_Name__c, Billing_Unit__c, Price__c, Cost__c, Is_Active__c"
+                    columns={addonColumns}
+                    base-filter-json={addonBaseFilter}
+                    filters={inventoryFilters}
+                    range-field="Price__c"
+                    show-price-range="true"
+                    search-fields-csv="Inventory_Name__c"
+                    search-placeholder="Search Add-Ons by Name"
+                    show-import="true"
+                    onnewrecord={handleOpenModal}
+                    onrowaction={handleRowAction}
+                    hide-new={isUserPersona}
+                    hide-quick-add={isUserPersona}
+                    auto-quick-add="true">
+                </c-record-list-view>
+            </template>
+
+            <template if:true={isAiAssistant}>
+                <c-ai-assistant-screen></c-ai-assistant-screen>
+            </template>
+
+            <!-- Creation / Detail Views -->
+            <template if:true={isQuoteEditor}>
+                <c-quote-creator 
+                    quote-id={selectedQuoteId} 
+                    initial-quote-data={selectedQuoteData}
+                    enablement-settings={enablementSettings}
+                    onquotesaved={handleViewRefresh}
+                    onclose={handleCloseEditor}>
+                </c-quote-creator>
+            </template>
+
+            <template if:true={isSettings}>
+                <c-app-settings 
+                    onnavigatedashboard={handleCloseSettings}
+                    enablement-settings={enablementSettings}>
+                </c-app-settings>
+            </template>
+
+        </main>
+
+        <!-- Modals -->
+        <template if:true={showCreationModal}>
+            <c-quote-creation-modal 
+                onclose={handleCloseModal}
+                oncreate={handleQuoteSave}>
+            </c-quote-creation-modal>
+        </template>
+
+        <template if:true={showAccountCreationModal}>
+            <c-account-creation-modal
+                onclose={handleCloseAccountModal}
+                oncreate={handleAccountSave}>
+            </c-account-creation-modal>
+        </template>
+
+        <!-- Clone Quote Modal -->
+        <template if:true={showCloneModal}>
+            <c-quote-clone-modal
+                quote-id={cloneTargetQuote.id}
+                quote-name={cloneTargetQuote.name}
+                account-options={accountOptions}
+                onclose={handleCloseCloneModal}
+                onclonecomplete={handleCloneComplete}>
+            </c-quote-clone-modal>
+        </template>
+
+        <template if:true={showProductCreationModal}>
+            <c-product-creation-modal
+                onclose={handleCloseProductModal}
+                oncreate={handleProductSave}>
+            </c-product-creation-modal>
+        </template>
+
+        <!-- Add-On Creation Modal -->
+        <template if:true={showAddonCreationModal}>
+            <c-addon-creation-modal 
+                onclose={handleCloseAddonModal} 
+                oncreate={handleAddonSave}>
+            </c-addon-creation-modal>
+        </template>
+
+        <!-- Resource Role Creation Modal -->
+        <template if:true={showResourceCreationModal}>
+            <c-resource-role-creation-modal 
+                onclose={handleCloseResourceModal} 
+                oncreate={handleResourceSave}>
+            </c-resource-role-creation-modal>
+        </template>
+
+        <!-- Record Detail Modal -->
+        <template if:true={showRecordDetailModal}>
+            <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" title="Close" onclick={handleCloseDetailModal}>
+                            <lightning-icon icon-name="utility:close" alternative-text="close" variant="inverse" size="small"></lightning-icon>
+                        </button>
+                        <h2 class="slds-text-heading_medium slds-hyphenate">Record Details</h2>
+                    </header>
+                    <div class="slds-modal__content slds-p-around_medium" style="min-height: 400px;">
+                        <lightning-record-form
+                            record-id={detailRecordId}
+                            object-api-name={detailObjectApiName}
+                            layout-type="Full"
+                            mode="view"
+                            onsubmit={handleDetailSubmit}
+                            oncancel={handleCloseDetailModal}>
+                        </lightning-record-form>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+
+    </div>
+</template>

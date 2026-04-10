@@ -1,0 +1,249 @@
+<template>
+    <div class="list-container slds-p-around_medium">
+        
+        <!-- Header Section -->
+        <header class="list-header slds-m-bottom_large">
+            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                <div class="header-text">
+                    <h1 class="slds-text-heading_large slds-m-bottom_xx-small">{title}</h1>
+                    <p class="slds-text-body_regular slds-text-color_weak">{description}</p>
+                </div>
+                <div class="header-actions">
+                    <template if:false={hideNew}>
+                        <lightning-button label="New" variant="brand" icon-name="utility:add" class="slds-m-right_x-small action-btn brand" onclick={handleNew}></lightning-button>
+                        <template if:true={showImport}>
+                            <lightning-button label="Import CSV" variant="neutral" icon-name="utility:upload" class="slds-m-right_x-small action-btn" onclick={handleImport}></lightning-button>
+                        </template>
+                    </template>
+                    <lightning-button label="Refresh" variant="neutral" icon-name="utility:refresh" class="slds-m-right_x-small action-btn" onclick={handleRefresh}></lightning-button>
+                    <lightning-button label="AI Assistant" variant="neutral" icon-name="utility:sparkle" class="slds-m-right_x-small action-btn" onclick={handleAiAssistant}></lightning-button>
+                    
+                    <!-- View Settings Trigger -->
+                    <div class="view-settings-container slds-is-relative">
+                        <button class="view-btn action-btn" onclick={toggleViewSettings}>
+                            <lightning-icon icon-name="utility:settings" size="x-small" label="View" class="slds-m-right_xx-small"></lightning-icon>
+                            View <span class="count-badge">{visibleColumnCount}</span>
+                        </button>
+
+                        <!-- View Settings Popover -->
+                        <template if:true={isViewSettingsOpen}>
+                            <div class="view-settings-popover">
+                                <div class="popover-header slds-p-around_small slds-grid slds-grid_align-spread">
+                                    <span class="slds-text-heading_small">View Settings</span>
+                                    <button class="reset-link" onclick={resetSettings}>Reset</button>
+                                </div>
+
+                                <!-- Density Section -->
+                                <div class="popover-section slds-p-around_small">
+                                    <p class="section-label slds-m-bottom_x-small">Density</p>
+                                    <div class="density-toggle slds-grid">
+                                        <button class={densityDefaultClass} onclick={setDensityDefault}>Default</button>
+                                        <button class={densityCompactClass} onclick={setDensityCompact}>Compact</button>
+                                    </div>
+                                </div>
+
+                                <!-- Fields Section -->
+                                <div class="popover-section slds-p-around_small">
+                                    <div class="slds-grid slds-grid_align-spread slds-m-bottom_x-small">
+                                        <p class="section-label">Fields</p>
+                                        <button class="select-all-link" onclick={selectAllFields}>Select All</button>
+                                    </div>
+                                    <div class="fields-list">
+                                        <template for:each={columnSettings} for:item="col">
+                                            <div key={col.label} class="field-item slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+                                                <lightning-input 
+                                                    type="checkbox" 
+                                                    label={col.label} 
+                                                    checked={col.isVisible} 
+                                                    disabled={col.isFixed}
+                                                    data-id={col.label}
+                                                    onchange={handleFieldToggle}
+                                                    variant="label-hidden"
+                                                    class="slds-m-right_small">
+                                                </lightning-input>
+                                                <span class="field-label">{col.label}</span>
+                                                <template if:true={col.isFixed}>
+                                                    <lightning-icon icon-name="utility:lock" size="xx-small" class="slds-m-left_auto"></lightning-icon>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                                
+                                <!-- Save Footer -->
+                                <div class="popover-footer slds-p-around_small slds-text-align_right">
+                                    <lightning-button label="Save View" variant="brand" onclick={handleSaveSettings} class="save-btn"></lightning-button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Search & Filter Bar -->
+        <div class="toolbar-actions slds-m-bottom_medium slds-p-horizontal_small slds-grid slds-grid_vertical-align-center">
+            <!-- Search Container -->
+            <div class="search-container slds-grow slds-m-right_small">
+                <lightning-input 
+                    type="search" 
+                    variant="label-hidden" 
+                    placeholder={searchPlaceholder}
+                    value={searchKey}
+                    onchange={handleSearch}
+                    class="search-input">
+                </lightning-input>
+            </div>
+
+            <!-- Filters Toggle -->
+            <div class="filter-toggle-container slds-is-relative">
+                <button class={filterButtonClass} onclick={toggleFilters}>
+                    <lightning-icon icon-name="utility:filter" size="x-small" class="slds-m-right_xx-small"></lightning-icon>
+                    Filters
+                </button>
+
+                <!-- Premium Filter Popover -->
+                <template if:true={isFilterOpen}>
+                    <div class="filter-popover">
+                        <div class="popover-header slds-p-around_small slds-grid slds-grid_align-spread">
+                            <span class="slds-text-heading_small">Filters</span>
+                            <button class="reset-link" onclick={handleResetFilters}>Reset</button>
+                        </div>
+                        <div class="popover-content slds-p-around_medium">
+                            <div class="slds-grid slds-wrap slds-gutters_small">
+                                <!-- Dynamic Status Filter -->
+                                <template for:each={filters} for:item="filter">
+                                    <div key={filter.fieldName} class="slds-col slds-size_1-of-2 slds-m-bottom_medium">
+                                        <p class="filter-label slds-m-bottom_xx-small">{filter.label}</p>
+                                        <lightning-combobox
+                                            label={filter.label}
+                                            value="All"
+                                            variant="label-hidden"
+                                            options={filter.options}
+                                            data-id={filter.fieldName}
+                                            onchange={handleFilterChange}
+                                            class="popover-combo">
+                                        </lightning-combobox>
+                                    </div>
+                                </template>
+
+                                <!-- Inventory-Specific Filters -->
+                                <template if:true={showPriceRange}>
+                                    <!-- UI Placeholders (Billing Unit) -->
+                                    <div class="slds-col slds-size_1-of-1 slds-m-bottom_medium">
+                                        <p class="filter-label slds-m-bottom_xx-small">Billing Unit</p>
+                                        <lightning-combobox disabled placeholder="All Units" variant="label-hidden" class="popover-combo"></lightning-combobox>
+                                    </div>
+
+                                    <!-- UI Placeholders (Price Range) -->
+                                    <div class="slds-col slds-size_1-of-1">
+                                        <p class="filter-label slds-m-bottom_xx-small">Price Range</p>
+                                        <div class="slds-grid slds-gutters_xx-small">
+                                            <div class="slds-col slds-size_1-of-2">
+                                                <lightning-input type="number" step="0.01" placeholder="Min Price" variant="label-hidden" class="popover-input" onchange={handleMinChange}></lightning-input>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-2">
+                                                <lightning-input type="number" step="0.01" placeholder="Max Price" variant="label-hidden" class="popover-input" onchange={handleMaxChange}></lightning-input>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Showing Info & Quick Add Toggle -->
+        <div class="slds-m-bottom_small slds-p-horizontal_small slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+            <span class="pagination-summary">{recordRange}</span>
+            <template if:false={hideQuickAdd}>
+                <lightning-button 
+                    label="Quick Add" 
+                    variant={quickAddBtnVariant} 
+                    icon-name="utility:table" 
+                    class="action-btn" 
+                    onclick={toggleQuickAdd}>
+                </lightning-button>
+            </template>
+        </div>
+
+        <!-- Table Content -->
+        <div class="table-card slds-is-relative">
+            <template if:true={isLoading}>
+                <lightning-spinner alternative-text="Loading" size="medium"></lightning-spinner>
+            </template>
+
+            <!-- Quick Add Row -->
+            <template if:true={isQuickAddMode}>
+                <c-quick-add-row 
+                    columns={columnSettings} 
+                    onsave={handleQuickSave}
+                    oncancel={toggleQuickAdd}
+                    is-loading={isQuickSaveLoading}>
+                </c-quick-add-row>
+            </template>
+
+            <div class="table-wrapper">
+                <lightning-datatable
+                    key-field="Id"
+                    data={records}
+                    columns={columns}
+                    display-density={currentDensity}
+                    hide-checkbox-column={hideSelection}
+                    onrowaction={handleRowAction}
+                    onrowselection={handleRowSelection}
+                    class="custom-datatable">
+                </lightning-datatable>
+            </div>
+
+            <!-- Empty State -->
+            <template if:false={hasRecords}>
+                <div class="slds-p-around_large slds-text-align_center slds-text-color_weak">
+                    No records found matching your criteria.
+                </div>
+            </template>
+        </div>
+
+        <!-- Pagination -->
+        <footer class="list-footer slds-m-top_large slds-grid slds-grid_align-center slds-grid_vertical-align-center">
+            <button class="nav-btn slds-m-right_medium" onclick={prevPage} disabled={isFirstPage}>← Previous</button>
+            <span class="pagination-info">Page {currentPage} of {totalPages}</span>
+            <button class="nav-btn slds-m-left_medium" onclick={nextPage} disabled={isLastPage}>Next →</button>
+        </footer>
+
+        <template if:true={isImportModalOpen}>
+            <c-csv-import-modal
+                object-name={objectName}
+                object-label={title}
+                default-values-json={baseFilterJson}
+                onclose={handleCloseImport}
+                onimportcomplete={handleImportComplete}>
+            </c-csv-import-modal>
+        </template>
+    </div>
+
+    <!-- Floating Selection Bar -->
+    <template if:true={showSelectionBar}>
+        <div class="selection-bar-container">
+            <div class="selection-bar">
+                <div class="selection-count">
+                    <strong>{selectedCount} selected</strong>
+                </div>
+                <div class="selection-actions">
+                    <button class="clear-link" onclick={handleClearSelection}>Clear</button>
+                    <button class="bulk-delete-btn" onclick={handleBulkDelete}>
+                        <lightning-icon 
+                            icon-name="utility:delete" 
+                            size="x-small" 
+                            variant="inverse" 
+                            class="slds-m-right_xx-small">
+                        </lightning-icon>
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+</template>

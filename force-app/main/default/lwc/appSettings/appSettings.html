@@ -1,0 +1,352 @@
+<template>
+    <div class="settings-container">
+        <!-- Horizontal Top Navigation -->
+        <div class="settings-header">
+            <div class="settings-info">
+                <h2>Settings</h2>
+                <p>Manage your application preferences and organization</p>
+            </div>
+            
+            <nav class="horizontal-nav">
+                <template for:each={navItems} for:item="item">
+                    <button 
+                        key={item.id} 
+                        class={item.className} 
+                        data-id={item.id} 
+                        onclick={handleNavClick}>
+                        <lightning-icon 
+                            icon-name={item.icon} 
+                            size="x-small" 
+                            class="slds-m-right_x-small">
+                        </lightning-icon>
+                        {item.label}
+                    </button>
+                </template>
+            </nav>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <template lwc:if={isForbidden}>
+                <div class="forbidden-view animate-fade">
+                    <div class="forbidden-content">
+                        <div class="lock-icon">
+                            <lightning-icon icon-name="utility:lock" size="large" variant="error"></lightning-icon>
+                        </div>
+                        <h1>Access Restricted</h1>
+                        <p>You do not have the required permissions to access the application settings. Please contact your administrator if you believe this is an error.</p>
+                        <lightning-button label="Back to Dashboard" variant="neutral" onclick={handleBackToDashboard}></lightning-button>
+                    </div>
+                </div>
+            </template>
+
+            <template lwc:else>
+                <template lwc:if={isUsersTab}>
+                    <div class="users-view animate-fade slds-p-around_medium">
+                        <!-- SLDS Page Header -->
+                        <div class="slds-page-header slds-m-bottom_large">
+                            <div class="slds-page-header__row">
+                                <div class="slds-page-header__col-title">
+                                    <div class="slds-media">
+                                        <div class="slds-media__figure">
+                                            <span class="slds-icon_container slds-icon-standard-user">
+                                                <lightning-icon icon-name="standard:user" size="medium"></lightning-icon>
+                                            </span>
+                                        </div>
+                                        <div class="slds-media__body">
+                                            <div class="slds-page-header__name">
+                                                <div class="slds-page-header__name-title">
+                                                    <h1>
+                                                        <span class="slds-page-header__title slds-truncate" title="Manage Your Team">Manage Your Team</span>
+                                                    </h1>
+                                                </div>
+                                            </div>
+                                            <p class="slds-page-header__name-meta">Manage user access, roles, and permissions.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="slds-page-header__col-actions">
+                                    <div class="slds-page-header__controls">
+                                        <div class="slds-page-header__control">
+                                            <lightning-button 
+                                                label="Team Member" 
+                                                variant="brand" 
+                                                icon-name="utility:add" 
+                                                onclick={openCreateModal}>
+                                            </lightning-button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SLDS Entity Header / Stats -->
+                        <div class="slds-grid slds-wrap slds-m-bottom_large">
+                            <div class="slds-col slds-size_1-of-3">
+                                <article class="slds-card slds-card_boundary">
+                                    <div class="slds-card__body slds-card__body_inner slds-text-align_center slds-p-around_medium">
+                                        <div class="slds-text-title_caps slds-m-bottom_x-small">Total Seats</div>
+                                        <div class="slds-text-heading_large">{stats.totalSeats}</div>
+                                    </div>
+                                </article>
+                            </div>
+                            <div class="slds-col slds-size_1-of-3 slds-p-horizontal_small">
+                                <article class="slds-card slds-card_boundary">
+                                    <div class="slds-card__body slds-card__body_inner slds-text-align_center slds-p-around_medium">
+                                        <div class="slds-text-title_caps slds-m-bottom_x-small">Used Seats</div>
+                                        <div class="slds-text-heading_large">{stats.usedSeats}</div>
+                                    </div>
+                                </article>
+                            </div>
+                            <div class="slds-col slds-size_1-of-3">
+                                <article class="slds-card slds-card_boundary">
+                                    <div class="slds-card__body slds-card__body_inner slds-text-align_center slds-p-around_medium">
+                                        <div class="slds-text-title_caps slds-m-bottom_x-small">Available</div>
+                                        <div class="slds-text-heading_large slds-text-color_success">{stats.availableSeats}</div>
+                                    </div>
+                                </article>
+                            </div>
+                        </div>
+
+                        <!-- SLDS Data Table -->
+                        <div class="slds-box slds-p-around_none slds-theme_default">
+                            <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_striped">
+                                <thead>
+                                    <tr class="slds-line-height_reset">
+                                        <th class="slds-text-title_caps" scope="col" style="width:3rem">
+                                            <div class="slds-truncate slds-p-horizontal_xx-small">
+                                                <lightning-input type="checkbox" variant="label-hidden"></lightning-input>
+                                            </div>
+                                        </th>
+                                        <th class="slds-text-title_caps" scope="col">
+                                            <div class="slds-truncate" title="Name">Name</div>
+                                        </th>
+                                        <th class="slds-text-title_caps" scope="col">
+                                            <div class="slds-truncate" title="Email">Email</div>
+                                        </th>
+                                        <th class="slds-text-title_caps" scope="col">
+                                            <div class="slds-truncate" title="Role">Role</div>
+                                        </th>
+                                        <th class="slds-text-title_caps" scope="col">
+                                            <div class="slds-truncate" title="Status">Status</div>
+                                        </th>
+                                        <th class="slds-text-title_caps" scope="col">
+                                            <div class="slds-truncate" title="Last Active">Last Active</div>
+                                        </th>
+                                        <th scope="col" style="width:3rem"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={teamMembers} for:item="member">
+                                        <tr class="slds-hint-parent" key={member.id}>
+                                            <td>
+                                                <lightning-input type="checkbox" variant="label-hidden"></lightning-input>
+                                            </td>
+                                            <td>
+                                                <div class="slds-grid slds-grid_vertical-align-center">
+                                                    <div class="avatar slds-m-right_small">{member.initials}</div>
+                                                    <div class="slds-truncate"><strong>{member.name}</strong></div>
+                                                </div>
+                                            </td>
+                                            <td><div class="slds-truncate">{member.email}</div></td>
+                                            <td>
+                                                <span class={member.roleClass}>{member.role}</span>
+                                            </td>
+                                            <td>
+                                                <div class="slds-grid slds-grid_vertical-align-center">
+                                                    <span class="status-dot slds-m-right_x-small"></span>
+                                                    <span>Active</span>
+                                                </div>
+                                            </td>
+                                            <td class="last-active">{member.lastActive}</td>
+                                            <td class="slds-text-align_right">
+                                                <lightning-button-icon 
+                                                    icon-name="utility:threedots" 
+                                                    variant="bare" 
+                                                    alternative-text="Actions">
+                                                </lightning-button-icon>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </template><template lwc:elseif={isGeneralTab}>
+                    <div class="general-view animate-fade">
+                        <!-- Offering Enablement Section -->
+                        <div class="settings-card slds-m-bottom_large slds-p-around_medium">
+                            <h2 class="slds-text-heading_small slds-m-bottom_medium">Module Management</h2>
+                            <p class="slds-m-bottom_medium slds-text-color_weak">Choose which offering types are active in your CPQ workspace.</p>
+                            
+                            <div class="selection-cards-grid">
+                                <!-- Resource Roles Card -->
+                                <div class={resourceCardClass} data-field="showResources" onclick={handleCardClick}>
+                                    <div class="card-icon">
+                                        <lightning-icon icon-name="standard:people" size="medium"></lightning-icon>
+                                    </div>
+                                    <div class="card-body">
+                                        <h3>Resource Roles</h3>
+                                        <p>Manage labor, hourly rates, and resource planning.</p>
+                                    </div>
+                                    <div class="card-status-icon" if:true={enablementSettings.showResources}>
+                                        <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse"></lightning-icon>
+                                    </div>
+                                </div>
+
+                                <!-- Products Card -->
+                                <div class={productCardClass} data-field="showProducts" onclick={handleCardClick}>
+                                    <div class="card-icon">
+                                        <lightning-icon icon-name="standard:product" size="medium"></lightning-icon>
+                                    </div>
+                                    <div class="card-body">
+                                        <h3>Products</h3>
+                                        <p>Manage physical goods, hardware, and inventory.</p>
+                                    </div>
+                                    <div class="card-status-icon" if:true={enablementSettings.showProducts}>
+                                        <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse"></lightning-icon>
+                                    </div>
+                                </div>
+
+                                <!-- Add-Ons Card -->
+                                <div class={addonCardClass} data-field="showAddons" onclick={handleCardClick}>
+                                    <div class="card-icon">
+                                        <lightning-icon icon-name="standard:service_contract" size="medium"></lightning-icon>
+                                    </div>
+                                    <div class="card-body">
+                                        <h3>Add-Ons</h3>
+                                        <p>Additional services, tiers, and recurring items.</p>
+                                    </div>
+                                    <div class="card-status-icon" if:true={enablementSettings.showAddons}>
+                                        <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse"></lightning-icon>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Product Configuration Section -->
+                        <div class="settings-card slds-m-bottom_large slds-p-around_medium">
+                            <h2 class="slds-text-heading_small slds-m-bottom_medium">Product Configuration</h2>
+                            <div class="slds-form-element">
+                                <label class="slds-checkbox_toggle slds-grid">
+                                    <span class="slds-form-element__label slds-m-bottom_none">Do you offer product as a service?</span>
+                                    <input type="checkbox" 
+                                           checked={enablementSettings.productAsService} 
+                                           data-field="productAsService" 
+                                           onchange={handleEnablementChange} 
+                                           aria-describedby="product-as-service-help" />
+                                    <span id="product-as-service-help" class="slds-checkbox_faux_container" aria-live="assertive">
+                                        <span class="slds-checkbox_faux"></span>
+                                        <span class="slds-checkbox_on">Enabled</span>
+                                        <span class="slds-checkbox_off">Disabled</span>
+                                    </span>
+                                </label>
+                                <div class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
+                                    Enabling this allows you to specify a duration for Products and Add-ons in quotes.
+                                </div>
+                            </div>
+                        </div>
+
+                        <header class="view-header">
+                            <div class="header-info">
+                                <lightning-icon icon-name="utility:clock" size="medium" class="slds-m-right_small blue-icon"></lightning-icon>
+                                <div>
+                                    <h1>Billing Time Defaults</h1>
+                                    <p>Standard time units used for planning and calculations</p>
+                                </div>
+                            </div>
+                        </header>
+
+                        <!-- Time Defaults Table -->
+                        <div class="settings-card slds-m-bottom_large">
+                            <table class="slds-table slds-table_bordered slds-table_fixed-layout">
+                                <thead>
+                                    <tr class="slds-line-height_reset">
+                                        <th scope="col"><div class="slds-truncate slds-p-horizontal_small">Period</div></th>
+                                        <th scope="col"><div class="slds-truncate slds-p-horizontal_small">Days</div></th>
+                                        <th scope="col"><div class="slds-truncate slds-p-horizontal_small">Calculation</div></th>
+                                        <th scope="col"><div class="slds-truncate slds-p-horizontal_small blue-text">Total Hours</div></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><div class="slds-truncate slds-p-around_small"><strong>1 Day</strong></div></td>
+                                        <td><div class="slds-truncate slds-p-around_small">1 day</div></td>
+                                        <td><div class="slds-truncate slds-p-around_small">1 × 8</div></td>
+                                        <td><div class="slds-truncate slds-p-around_small blue-text"><strong>8 hours</strong></div></td>
+                                    </tr>
+                                    <tr>
+                                        <td><div class="slds-truncate slds-p-around_small"><strong>1 Week</strong></div></td>
+                                        <td><div class="slds-truncate slds-p-around_small">5 days</div></td>
+                                        <td><div class="slds-truncate slds-p-around_small">5 × 8</div></td>
+                                        <td><div class="slds-truncate slds-p-around_small blue-text"><strong>40 hours</strong></div></td>
+                                    </tr>
+                                    <tr>
+                                        <td><div class="slds-truncate slds-p-around_small"><strong>1 Month</strong></div></td>
+                                        <td><div class="slds-truncate slds-p-around_small">20 days</div></td>
+                                        <td><div class="slds-truncate slds-p-around_small">20 × 8</div></td>
+                                        <td><div class="slds-truncate slds-p-around_small blue-text"><strong>160 hours</strong></div></td>
+                                    </tr>
+                                    <tr>
+                                        <td><div class="slds-truncate slds-p-around_small"><strong>1 Quarter</strong></div></td>
+                                        <td><div class="slds-truncate slds-p-around_small">60 days</div></td>
+                                        <td><div class="slds-truncate slds-p-around_small">60 × 8</div></td>
+                                        <td><div class="slds-truncate slds-p-around_small blue-text"><strong>480 hours</strong></div></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Calculation Explanation Card -->
+                        <div class="explanation-card animate-fade">
+                            <div class="card-header">
+                                <h2>Example Line Item:</h2>
+                                <h3 class="highlight-text">Product Manager @ $120/hr</h3>
+                                <p class="sub-detail">Strategic product planning and roadmap management</p>
+                            </div>
+                            
+                            <div class="card-content slds-grid slds-wrap slds-m-top_medium">
+                                <div class="slds-col slds-size_1-of_2">
+                                    <div class="detail-group">
+                                        <label>Time Estimate</label>
+                                        <p>1 month work</p>
+                                        <p>160 hours total</p>
+                                        <p>20 days duration</p>
+                                    </div>
+                                </div>
+                                <div class="slds-col slds-size_1-of_2">
+                                    <div class="detail-group">
+                                        <label>Calculation</label>
+                                        <p>20 × 8 = 160h</p>
+                                        <p>$120/h × 160h</p>
+                                        <p class="final-total">$19,200 total</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="footer-note slds-m-top_large">
+                            These values are used throughout the application for time-based calculations. Configuration options will be available in future updates.
+                        </p>
+                    </div>
+                </template><template lwc:else>
+                    <div class="placeholder-view animate-fade">
+                        <div class="placeholder-content">
+                            <lightning-icon icon-name="utility:builder" size="large" variant="error"></lightning-icon>
+                            <h2>{activeTabLabel} View</h2>
+                            <p>This setting module is currently under development.</p>
+                        </div>
+                    </div>
+                </template>
+        </template>
+    </main>
+
+        <!-- Create User Sidebar Modal -->
+        <template lwc:if={isModalOpen}>
+            <c-create-user-modal 
+                onclose={closeCreateModal} 
+                onsave={handleUserSaved}>
+            </c-create-user-modal>
+        </template>
+    </div>
+</template>

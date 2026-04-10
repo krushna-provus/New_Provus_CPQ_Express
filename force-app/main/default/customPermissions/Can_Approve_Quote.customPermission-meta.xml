@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata">
+    <connectedApp>CPQIntegrationUserApp</connectedApp>
+    <description>Shows Approve/Reject buttons in LWC</description>
+    <isLicensed>false</isLicensed>
+    <label>Can Approve Quote</label>
+</CustomPermission>

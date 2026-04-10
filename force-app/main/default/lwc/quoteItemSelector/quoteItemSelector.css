@@ -1,0 +1,36 @@
+.pill-tabs {
+    gap: 0.5rem;
+}
+
+.pill-tab {
+    background: transparent;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+}
+
+.pill-tab:hover {
+    background: #f1f5f9;
+}
+
+.pill-tab.active {
+    background: white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    color: #1e293b;
+}
+
+.filter-pills {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.icon-weak {
+    --sds-c-icon-color-foreground-default: #94a3b8;
+}

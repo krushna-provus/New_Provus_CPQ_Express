@@ -1,0 +1,54 @@
+<template>
+    <div class="quick-add-container">
+        <div class="quick-add-row slds-p-horizontal_medium slds-grid slds-grid_vertical-align-center">
+            
+            <!-- Dynamic Inputs based on Columns -->
+            <template for:each={inputColumns} for:item="col" for:index="index">
+                <div 
+                    key={col.fieldName} 
+                    class="column-input-wrapper" 
+                    style={col.wrapperStyle}>
+                    <template if:true={col.isPicklist}>
+                        <lightning-combobox
+                            variant="label-hidden"
+                            placeholder={col.label}
+                            value={col.value}
+                            options={col.options}
+                            data-id={col.fieldName}
+                            data-index={index}
+                            onchange={handleInputChange}
+                            required={col.required}
+                            class="quick-input">
+                        </lightning-combobox>
+                    </template>
+
+                    <template if:false={col.isPicklist}>
+                        <lightning-input
+                            variant="label-hidden"
+                            placeholder={col.label}
+                            value={col.value}
+                            checked={col.value}
+                            data-id={col.fieldName}
+                            data-index={index}
+                            onchange={handleInputChange}
+                            onkeyup={handleKeyUp}
+                            class="quick-input"
+                            type={col.inputType}
+                            required={col.required}>
+                        </lightning-input>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Actions -->
+            <div class="action-buttons slds-m-left_auto">
+                <button class="save-btn" onclick={handleSave} title="Save (Enter on last field)" disabled={isLoading}>
+                    <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse"></lightning-icon>
+                </button>
+                <button class="cancel-btn" onclick={handleCancel} title="Cancel (Esc)">
+                    <lightning-icon icon-name="utility:close" size="xx-small"></lightning-icon>
+                </button>
+            </div>
+        </div>
+    </div>
+</template>

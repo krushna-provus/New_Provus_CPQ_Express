@@ -1,0 +1,83 @@
+<template>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_small">
+        <div class="slds-modal__container">
+            <!-- Modal Header -->
+            <header class="slds-modal__header modal-header">
+                <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" title="Close" onclick={handleCancel}>
+                    <lightning-icon icon-name="utility:close" size="small" variant="inverse"></lightning-icon>
+                    <span class="slds-assistive-text">Close</span>
+                </button>
+                <h2 class="slds-text-heading_medium slds-hyphenate header-title">New Account</h2>
+            </header>
+
+            <!-- Modal Body -->
+            <div class="slds-modal__content slds-p-around_large modal-body slds-is-relative">
+                <template lwc:if={isLoading}>
+                    <lightning-spinner alternative-text="Loading" size="medium"></lightning-spinner>
+                </template>
+
+                <div class="slds-grid slds-wrap slds-gutters">
+                    <div class="slds-col slds-size_1-of-1 slds-m-bottom_small">
+                        <lightning-input 
+                            label="Account Name" 
+                            name="Name" 
+                            required 
+                            value={fields.Name} 
+                            onchange={handleInputChange}>
+                        </lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                        <lightning-input 
+                            label="Account Number" 
+                            name="AccountNumber" 
+                            value={fields.AccountNumber} 
+                            onchange={handleInputChange}>
+                        </lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                        <!-- For simplicity in this express app, using text, can be enhanced with picklist wire -->
+                        <lightning-input 
+                            label="Type" 
+                            name="Type" 
+                            value={fields.Type} 
+                            onchange={handleInputChange}>
+                        </lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                        <lightning-input 
+                            label="Industry" 
+                            name="Industry" 
+                            value={fields.Industry} 
+                            onchange={handleInputChange}>
+                        </lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                        <lightning-input 
+                            type="tel" 
+                            label="Phone" 
+                            name="Phone" 
+                            value={fields.Phone} 
+                            onchange={handleInputChange}>
+                        </lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-1">
+                        <lightning-input 
+                            type="url" 
+                            label="Website" 
+                            name="Website" 
+                            value={fields.Website} 
+                            onchange={handleInputChange}>
+                        </lightning-input>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <footer class="slds-modal__footer modal-footer">
+                <lightning-button label="Cancel" variant="neutral" onclick={handleCancel} class="slds-m-right_x-small footer-btn"></lightning-button>
+                <lightning-button label="Save Account" variant="brand" onclick={handleSubmit} class="footer-btn brand-btn" disabled={isLoading}></lightning-button>
+            </footer>
+        </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+</template>

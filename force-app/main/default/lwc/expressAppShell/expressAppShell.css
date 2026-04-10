@@ -1,0 +1,17 @@
+:host {
+    --sidebar-width: 210px;
+    --sidebar-collapsed-width: 72px;
+    --transition-speed: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-container {
+    display: flex;
+    min-height: 100vh;
+    background-color: #f3f3f2;
+    width: 100%;
+}
+
+.main-content {
+    flex: 1;
+    min-height: 100vh;
+}

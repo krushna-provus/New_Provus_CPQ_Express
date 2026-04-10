@@ -1,0 +1,92 @@
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.quick-add-container {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(12px);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 10px;
+    border-radius: 8px;
+    animation: slideDown 0.3s ease-out;
+    border-left: 4px solid #4a90e2;
+    position: relative;
+    z-index: 100; /* Ensure it stays above the table */
+}
+
+.quick-add-row {
+    min-height: 60px;
+    display: flex;
+    gap: 12px;
+}
+
+.column-input-wrapper {
+    flex: 1;
+    min-width: 120px;
+    position: relative;
+}
+
+.quick-input {
+    --slds-c-input-color-background: rgba(255, 255, 255, 0.03);
+    --slds-c-input-color-border: rgba(255, 255, 255, 0.1);
+    --slds-c-input-color-text: #e0e0e0;
+    --slds-c-input-spacing-vertical-start: 8px;
+    --slds-c-input-spacing-vertical-end: 8px;
+    transition: all 0.2s ease;
+}
+
+.quick-input:focus-within {
+    --slds-c-input-color-border: #4a90e2;
+    transform: scale(1.02);
+}
+
+.action-buttons {
+    display: flex;
+    gap: 8px;
+    padding-left: 12px;
+}
+
+.save-btn, .cancel-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.save-btn {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    box-shadow: 0 4px 12px rgba(46, 204, 113, 0.2);
+}
+
+.cancel-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #64748b;
+}
+
+.save-btn:hover { background: #27ae60; transform: scale(1.1); }
+.cancel-btn:hover { background: #fee2e2; border-color: #fecaca; color: #ef4444; transform: scale(1.1); }
+
+/* Disabled State */
+.save-btn[disabled] {
+    background: #94a3b8;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.cancel-btn[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+/* Hide standard help text to stay compact */
+:host {
+    --lwc-spacingXxSmall: 0;
+}

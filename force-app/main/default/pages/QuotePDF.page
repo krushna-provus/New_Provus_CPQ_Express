@@ -1,0 +1,235 @@
+<apex:page controller="QuotePDFController" renderAs="pdf" applyBodyTag="false" applyHtmlTag="false" showHeader="false" sidebar="false" standardStylesheets="false">
+    <html>
+        <head>
+            <style type="text/css">
+                @page {
+                    size: A4;
+                    margin: 1.5cm;
+                    @bottom-center {
+                        content: "Page " counter(page) " of " counter(pages);
+                        font-family: 'Sans-Serif';
+                        font-size: 8pt;
+                        color: #64748b;
+                    }
+                }
+                body {
+                    font-family: 'Helvetica', 'Arial', sans-serif;
+                    font-size: 10pt;
+                    color: #1e293b;
+                    line-height: 1.5;
+                }
+                .header {
+                    display: block;
+                    border-bottom: 2px solid #3b82f6;
+                    padding-bottom: 20px;
+                    margin-bottom: 30px;
+                }
+                .header-left { float: left; width: 60%; }
+                .header-right { float: right; width: 40%; text-align: right; }
+                .clear { clear: both; }
+                
+                .company-name {
+                    font-size: 18pt;
+                    font-weight: bold;
+                    color: #1e293b;
+                }
+                .document-title {
+                    font-size: 24pt;
+                    font-weight: bold;
+                    color: #3b82f6;
+                    margin: 0;
+                }
+                .info-table { width: 100%; margin-bottom: 40px; }
+                .info-label { color: #64748b; font-size: 8pt; text-transform: uppercase; font-weight: bold; }
+                .info-val { font-size: 11pt; font-weight: bold; }
+                
+                table.line-items {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-bottom: 30px;
+                }
+                table.line-items th {
+                    background-color: #f8fafc;
+                    border-bottom: 1px solid #e2e8f0;
+                    padding: 8px;
+                    text-align: left;
+                    font-size: 9pt;
+                    color: #64748b;
+                    text-transform: uppercase;
+                }
+                table.line-items td {
+                    padding: 10px 8px;
+                    border-bottom: 1px solid #f1f5f9;
+                }
+                
+                .phase-header {
+                    background-color: #f1f5f9;
+                    font-weight: bold;
+                    padding: 8px;
+                    color: #475569;
+                    border-left: 4px solid #3b82f6;
+                    margin-top: 10px;
+                    margin-bottom: 5px;
+                }
+                
+                .totals-section {
+                    float: right;
+                    width: 300px;
+                    margin-top: 20px;
+                }
+                .total-row {
+                    display: table;
+                    width: 100%;
+                    padding: 5px 0;
+                    border-bottom: 1px solid #f1f5f9;
+                }
+                .total-label { display: table-cell; text-align: left; color: #64748b; }
+                .total-val { display: table-cell; text-align: right; font-weight: bold; }
+                .grand-total {
+                    background-color: #eff6ff;
+                    padding: 10px;
+                    border-bottom: none;
+                    color: #1e40af;
+                    font-size: 12pt;
+                    border-radius: 4px;
+                }
+                
+                .footer-note {
+                    margin-top: 100px;
+                    font-size: 8pt;
+                    color: #94a3b8;
+                    text-align: center;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <div class="header-left">
+                    <apex:image value="{!URLFOR($Resource.ProvusLogo)}" height="45" style="display: block; margin-bottom: 5px;" />
+                    <div style="color: #64748b; font-size: 9pt;">Configure, Price, Quote</div>
+                </div>
+                <div class="header-right">
+                    <div class="document-title">QUOTE</div>
+                    <div style="font-weight: bold;">{!quote.Name}</div>
+                </div>
+                <div class="clear"></div>
+            </div>
+
+            <table class="info-table">
+                <tr>
+                    <td width="33%">
+                        <div class="info-label">Client</div>
+                        <div class="info-val">{!quote.Account__r.Name}</div>
+                    </td>
+                    <td width="33%">
+                        <div class="info-label">Project Name</div>
+                        <div class="info-val">{!quote.Quote_Name__c}</div>
+                    </td>
+                    <td width="33%">
+                        <div class="info-label">Date Generated</div>
+                        <div class="info-val">{!currentDateTime}</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="info-label">Start Date</div>
+                        <div class="info-val">
+                            <apex:outputText value="{0,date,MMM d, yyyy}">
+                                <apex:param value="{!quote.Start_Date__c}" />
+                            </apex:outputText>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="info-label">End Date</div>
+                        <div class="info-val">
+                             <apex:outputText value="{0,date,MMM d, yyyy}">
+                                <apex:param value="{!quote.End_Date__c}" />
+                            </apex:outputText>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="info-label">Status</div>
+                        <div class="info-val">{!quote.Status__c}</div>
+                    </td>
+                </tr>
+            </table>
+
+            <apex:repeat value="{!phases}" var="phase">
+                <div class="phase-header">{!phase.name} Phase</div>
+                <table class="line-items">
+                    <thead>
+                        <tr>
+                            <th width="40%">Item Description</th>
+                            <th width="15%">Quantity</th>
+                            <th width="15%">Unit Price</th>
+                            <th width="10%">Disc %</th>
+                            <th width="20%" style="text-align: right;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <apex:repeat value="{!phase.items}" var="item">
+                            <tr>
+                                <td>
+                                    <div style="font-weight: bold;">
+                                        {!BlankValue(IF(item.Line_Item_Type__c == 'Resource Role', item.Resource_Role__r.Resource_Name__c, item.Inventory__r.Inventory_Name__c), item.Name)}
+                                    </div>
+                                    <div style="font-size: 8pt; color: #64748b;">{!item.Line_Item_Type__c}</div>
+                                </td>
+                                <td>{!item.Quantity__c} {!item.Billing__c}</td>
+                                <td>
+                                    <apex:outputText value="{0, number, currency}">
+                                        <apex:param value="{!item.Unit_Price__c}" />
+                                    </apex:outputText>
+                                </td>
+                                <td style="text-align: center; color: #64748b;">
+                                    {!IF(item.Discount__c > 0, TEXT(ROUND(item.Discount__c, 0)) & '%', '-')}
+                                </td>
+                                <td style="text-align: right; font-weight: bold;">
+                                    <apex:outputText value="{0, number, currency}">
+                                        <apex:param value="{!item.Total__c}" />
+                                    </apex:outputText>
+                                </td>
+                            </tr>
+                        </apex:repeat>
+                    </tbody>
+                </table>
+            </apex:repeat>
+
+            <div class="clear"></div>
+            
+            <div class="totals-section">
+                <div class="total-row">
+                    <div class="total-label">Subtotal</div>
+                    <div class="total-val">
+                        <apex:outputText value="{0, number, currency}">
+                            <apex:param value="{!quote.SubTotal__c}" />
+                        </apex:outputText>
+                    </div>
+                </div>
+                <div class="total-row">
+                    <div class="total-label">Discount ({!ROUND(effectiveDiscountPercent, 2)}%)</div>
+                    <div class="total-val" style="color: #ef4444;">
+                         - <apex:outputText value="{0, number, currency}">
+                            <apex:param value="{!quote.SubTotal__c - quote.Total__c}" />
+                        </apex:outputText>
+                    </div>
+                </div>
+                <div class="total-row grand-total">
+                    <div class="total-label" style="color: #1e40af; font-weight: bold;">Grand Total</div>
+                    <div class="total-val">
+                        <apex:outputText value="{0, number, currency}">
+                            <apex:param value="{!quote.Total__c}" />
+                        </apex:outputText>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="clear"></div>
+
+            <div class="footer-note">
+                <p>This is a computer-generated document. For inquiries regarding this proposal, please contact your account manager.</p>
+                <p>&copy; {!YEAR(TODAY())} Provus CPQ Express. All rights reserved.</p>
+            </div>
+        </body>
+    </html>
+</apex:page>

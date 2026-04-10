@@ -1,0 +1,60 @@
+<template>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_small">
+        <div class="slds-modal__container">
+            <!-- Modal Header -->
+            <header class="slds-modal__header modal-header">
+                <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" title="Close" onclick={handleClose}>
+                    <lightning-icon icon-name="utility:close" size="small" variant="inverse"></lightning-icon>
+                    <span class="slds-assistive-text">Close</span>
+                </button>
+                <h2 class="slds-text-heading_medium slds-hyphenate header-title">Bulk Import - {objectLabel}</h2>
+            </header>
+
+            <!-- Modal Body -->
+            <div class="slds-modal__content slds-p-around_large modal-body">
+                <template if:true={isLoading}>
+                    <div class="slds-p-around_large slds-text-align_center">
+                        <lightning-spinner alternative-text="Processing Import..." size="medium"></lightning-spinner>
+                        <p class="slds-m-top_medium processing-text">Intelligence Engine Processing CSV...</p>
+                    </div>
+                </template>
+
+                <template if:false={isLoading}>
+                    <div class="import-zone slds-p-around_large slds-text-align_center">
+                        <lightning-icon icon-name="doctype:csv" size="large" class="slds-m-bottom_small csv-icon"></lightning-icon>
+                        <h3 class="slds-text-heading_small slds-m-bottom_medium">Select CSV File to Upload</h3>
+                        <p class="slds-text-color_weak slds-m-bottom_large">Ensure headers match API names for accurate mapping.</p>
+                        
+                        <lightning-input 
+                            type="file" 
+                            label="Choose CSV File" 
+                            accept=".csv" 
+                            onchange={handleFileChange}
+                            variant="label-hidden"
+                            class="file-input">
+                        </lightning-input>
+                        
+                        <template if:true={fileName}>
+                            <div class="file-info slds-m-top_medium">
+                                <lightning-pill label={fileName} onremove={handleRemoveFile}></lightning-pill>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Modal Footer -->
+            <footer class="slds-modal__footer modal-footer">
+                <lightning-button label="Cancel" variant="neutral" onclick={handleClose} class="slds-m-right_x-small footer-btn"></lightning-button>
+                <lightning-button 
+                    label="Start Import" 
+                    variant="brand" 
+                    onclick={handleImport} 
+                    disabled={isImportDisabled}
+                    class="footer-btn brand-btn">
+                </lightning-button>
+            </footer>
+        </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+</template>

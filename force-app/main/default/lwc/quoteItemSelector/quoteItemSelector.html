@@ -1,0 +1,72 @@
+<template>
+    <lightning-modal-header label="Add Quote Line Items"></lightning-modal-header>
+    
+    <lightning-modal-body class="slds-p-around_none">
+        <div class="slds-p-around_medium" style="border-bottom: 1px solid #e5e7eb; background: #f8fafc;">
+            <p class="slds-m-bottom_medium slds-text-color_weak">Select Products, Add-ons, Resource Roles to add to your quote.</p>
+            
+            <!-- Category Tabs -->
+            <div class="pill-tabs slds-m-bottom_medium slds-grid">
+                <template lwc:if={enablementSettings.showResources}>
+                    <button class={resourceTabClass} data-category="Resource Role" onclick={handleTabSelect}>
+                        <lightning-icon icon-name="standard:employee_organization" size="small" class="slds-m-right_xx-small"></lightning-icon> Resource Roles ({resourceCount})
+                    </button>
+                </template>
+                <template lwc:if={enablementSettings.showProducts}>
+                    <button class={productTabClass} data-category="Product" onclick={handleTabSelect}>
+                        <lightning-icon icon-name="standard:product" size="small" class="slds-m-right_xx-small"></lightning-icon> Products ({productCount})
+                    </button>
+                </template>
+                <template lwc:if={enablementSettings.showAddons}>
+                    <button class={addonTabClass} data-category="Add-Ons" onclick={handleTabSelect}>
+                        <lightning-icon icon-name="standard:service_contract" size="small" class="slds-m-right_xx-small"></lightning-icon> Add-ons ({addonCount})
+                    </button>
+                </template>
+            </div>
+
+            <!-- Search Area -->
+            <div class="search-container slds-m-bottom_small">
+                <lightning-input type="search" variant="label-hidden" placeholder="Search by name, description, or ID..." onchange={handleSearch}></lightning-input>
+            </div>
+            
+            <div class="filter-pills slds-m-bottom_small">
+                <span class="slds-badge slds-theme_inverse" style="background:#0176d3; color:white;">Name ↑</span>
+                <span class="slds-badge slds-badge_light">Price</span>
+                <span class="slds-badge slds-badge_light"><lightning-icon icon-name="utility:filterList" size="xx-small"></lightning-icon> Price Filter</span>
+            </div>
+        </div>
+
+        <!-- Catalog List -->
+        <div class="catalog-list slds-p-around_medium" style="overflow-y: auto; height: 350px;">
+            <template for:each={filteredItems} for:item="item">
+                <div key={item.id} class="catalog-item slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_x-small" style="padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px;">
+                    <div class="slds-grid slds-grid_vertical-align-center slds-size_2-of-3">
+                        <lightning-input type="checkbox" data-id={item.id} checked={item.selected} onchange={handleItemSelect} class="slds-m-right_small"></lightning-input>
+                        <div>
+                            <div class="slds-text-title_bold">{item.name}</div>
+                            <div class="slds-text-color_weak slds-text-body_small">No description available</div>
+                        </div>
+                    </div>
+                    <div class="slds-grid slds-grid_vertical-align-center">
+                        <div class="slds-text-color_success slds-text-title_bold slds-m-right_small">
+                            <lightning-formatted-number value={item.rate} format-style="currency" currency-code="INR"></lightning-formatted-number>/{item.billingUnit}
+                        </div>
+                        <lightning-icon icon-name="utility:info" size="x-small" class="icon-weak"></lightning-icon>
+                    </div>
+                </div>
+            </template>
+            <template if:false={filteredItems.length}>
+                <div class="slds-text-align_center slds-p-around_large slds-text-color_weak">
+                    No items found matching your search.
+                </div>
+            </template>
+        </div>
+    </lightning-modal-body>
+    
+    <lightning-modal-footer>
+        <div class="slds-grid slds-grid_align-spread">
+            <button class="slds-button slds-button_neutral" onclick={handleCancel}>Cancel</button>
+            <button class="slds-button slds-button_brand" onclick={handleAddItems} disabled={noItemsSelected}>Add {selectedItems.length} Items</button>
+        </div>
+    </lightning-modal-footer>
+</template>

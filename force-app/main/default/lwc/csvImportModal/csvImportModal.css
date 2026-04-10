@@ -1,0 +1,77 @@
+:host {
+    --modal-radius: 12px;
+}
+
+.slds-modal__container {
+    border-radius: var(--modal-radius);
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+    background: linear-gradient(135deg, #1b2735 0%, #090a0f 100%);
+    color: white;
+    border-bottom: none;
+    padding: 1.5rem;
+}
+
+.header-title {
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: white;
+}
+
+.slds-modal__close {
+    background: #1b2735 !important;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    top: 1rem;
+    right: 1.5rem;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    border: 2px solid white;
+    transition: all 0.2s ease;
+}
+
+.modal-body {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+}
+
+.import-zone {
+    border: 2px dashed #e2e8f0;
+    border-radius: 1rem;
+    background: #f8fafc;
+    transition: all 0.2s;
+}
+
+.import-zone:hover {
+    border-color: #2563eb;
+    background: #f0f7ff;
+}
+
+.csv-icon {
+    --sds-c-icon-color-foreground: #2563eb;
+}
+
+.processing-text {
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 1.125rem;
+}
+
+.modal-footer {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 1rem 1.5rem;
+}
+
+.footer-btn {
+    border-radius: 20px;
+    font-weight: 600;
+}
+
+.brand-btn {
+    --lwc-brandAccessible: #2563eb;
+    --lwc-brandAccessibleActive: #1d4ed8;
+}

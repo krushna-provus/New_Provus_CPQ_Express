@@ -1,0 +1,55 @@
+<template>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_small">
+        <div class="slds-modal__container">
+            <!-- Modal Header -->
+            <header class="slds-modal__header modal-header">
+                <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" title="Close" onclick={handleCancel}>
+                    <lightning-icon icon-name="utility:close" size="small" variant="inverse"></lightning-icon>
+                    <span class="slds-assistive-text">Close</span>
+                </button>
+                <h2 class="slds-text-heading_medium slds-hyphenate header-title">New Add-On</h2>
+            </header>
+
+            <!-- Modal Body -->
+            <div class="slds-modal__content slds-p-around_large modal-body">
+                <lightning-record-edit-form object-api-name="Inventory__c" onsuccess={handleSuccess} onerror={handleError}>
+                    <lightning-messages></lightning-messages>
+                    
+                    <div class="slds-grid slds-wrap slds-gutters">
+                        <!-- Inventory Type (Hidden) -->
+                        <div class="slds-hide">
+                            <lightning-input-field field-name="Type__c" value="Add-Ons"></lightning-input-field>
+                        </div>
+
+                        <div class="slds-col slds-size_1-of-1 slds-m-bottom_small">
+                            <label class="slds-form-element__label slds-no-flex" for="addonNameField"><abbr class="slds-required" title="required">* </abbr>Add-On Name</label>
+                            <lightning-input-field id="addonNameField" field-name="Inventory_Name__c" variant="label-hidden" required></lightning-input-field>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                            <lightning-input-field field-name="Billing_Unit__c"></lightning-input-field>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                            <lightning-input-field field-name="Is_Active__c"></lightning-input-field>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                            <lightning-input-field field-name="Price__c"></lightning-input-field>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2 slds-m-bottom_small">
+                            <lightning-input-field field-name="Cost__c"></lightning-input-field>
+                        </div>
+                    </div>
+
+                    <!-- Hidden button for form submission via footer -->
+                    <button type="submit" class="slds-hide" data-id="submit-btn"></button>
+                </lightning-record-edit-form>
+            </div>
+
+            <!-- Modal Footer -->
+            <footer class="slds-modal__footer modal-footer">
+                <lightning-button label="Cancel" variant="neutral" onclick={handleCancel} class="slds-m-right_x-small footer-btn"></lightning-button>
+                <lightning-button label="Save Add-On" variant="brand" onclick={handleSubmit} class="footer-btn brand-btn"></lightning-button>
+            </footer>
+        </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+</template>

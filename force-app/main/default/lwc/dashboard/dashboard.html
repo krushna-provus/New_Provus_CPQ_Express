@@ -1,0 +1,102 @@
+<template>
+    <div class="dashboard-wrapper slds-p-around_large">
+        
+        <!-- NATIVE HEADER SECTION -->
+        <div class="header-section slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_large">
+            <div class="slds-media slds-media_center">
+                <div class="slds-media__figure">
+                    <span class="greeting-icon" style="font-size: 2rem;">🌤️</span>
+                </div>
+                <div class="slds-media__body">
+                    <div class="date-text">{currentDate}</div>
+                    <h1 class="greeting-text">{greeting}, {userName}!</h1>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="slds-button slds-button_brand header-action-btn" onclick={handleCreateQuote}>
+                    <lightning-icon icon-name="utility:add" size="x-small" variant="inverse" class="slds-m-right_x-small"></lightning-icon>
+                    Initialize New Quote
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI SUMMARY SECTION -->
+        <div class="slds-m-bottom_xx-large">
+            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_small">
+                <h2 class="section-title">
+                    Velocity Performance Insights
+                </h2>
+            </div>
+            <div class="kpi-grid">
+                <template for:each={kpiMetrics} for:item="metric">
+                    <article key={metric.label} class={metric.cardClass}>
+                        <div class="metric-header">
+                            <span class="metric-value">{metric.value}</span>
+                            <template if:true={metric.trend}>
+                                <span class={metric.trendClass}>{metric.trend}</span>
+                            </template>
+                        </div>
+                        <div class="metric-label">{metric.label}</div>
+                        <div class="metric-subtext">
+                            <lightning-icon icon-name="utility:info" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                            {metric.subtext}
+                        </div>
+                    </article>
+                </template>
+            </div>
+        </div>
+
+        <!-- ACTIVE WORKSPACE SECTION -->
+        <div class="workspace-section">
+            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_medium">
+                <h2 class="section-title slds-grid slds-grid_vertical-align-center">
+                    <lightning-icon icon-name="utility:collection" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                    Active Pipeline Center
+                    <span class="slds-badge slds-m-left_small" style="font-weight: normal;">{recentQuotesCount} Total</span>
+                </h2>
+                
+                <div class="panel-tabs slds-grid">
+                    <template for:each={statusTabs} for:item="tab">
+                        <button key={tab.value} class={tab.className} onclick={handleTabClick} data-tab={tab.value}>
+                            {tab.label}
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- HORIZONTAL QUOTE GRID -->
+            <div class="quote-grid">
+                <template if:true={recentQuotes.data}>
+                    <template for:each={filteredQuotes} for:item="quote">
+                        <article key={quote.Id} class="quote-card-horizontal">
+                            <div class="quote-header">
+                                <div class="quote-avatar">Q</div>
+                                <div class="quote-amount">₹{quote.Total__c}</div>
+                            </div>
+                            <div class="quote-body">
+                                <h3 class="quote-name-main" title={quote.Name}>{quote.Name}</h3>
+                                <div class="quote-meta-info slds-m-top_xx-small">
+                                    <span class={quote.badgeClass}>{quote.Status__c}</span>
+                                    <span class="dot-separator">•</span>
+                                    <span>2h ago</span>
+                                </div>
+                            </div>
+                            <div class="quote-footer">
+                                <button class="action-link" data-id={quote.Id} onclick={handleOpenEditor}>Open Editor →</button>
+                            </div>
+                        </article>
+                    </template>
+                    
+                    <template if:false={filteredQuotes.length}>
+                        <div class="empty-state-full slds-illustration slds-illustration_small">
+                            <div class="slds-text-longform">
+                                <p class="slds-text-body_regular slds-text-color_weak">No recent quotes found for this status view.</p>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+            </div>
+        </div>
+
+    </div>
+</template>

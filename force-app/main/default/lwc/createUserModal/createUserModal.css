@@ -1,0 +1,73 @@
+:host {
+    --panel-width: 480px;
+}
+
+.sidebar-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999;
+}
+
+/* Custom drawer animation and layout */
+.panel-drawer {
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100%;
+    width: var(--panel-width);
+    background: white;
+    box-shadow: -12px 0 30px rgba(0, 0, 0, 0.2);
+    animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 10000; /* Force drawer above SLDS backdrop (9000) and other overlays */
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+.scrollable {
+    overflow-y: auto;
+}
+
+/* Visual Picker Customization for better readability */
+.slds-visual-picker__figure {
+    height: auto !important;
+    min-height: 80px;
+    text-align: left !important;
+    border: 1px solid #dddbda;
+    border-radius: 8px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 100% !important;
+}
+
+.slds-visual-picker:hover .slds-visual-picker__figure {
+    border-color: #0176d3;
+    background-color: #fcfcfc;
+}
+
+/* Correctly target the checked state within each isolated container */
+.slds-visual-picker [type="radio"]:checked ~ label .slds-visual-picker__figure {
+    border-color: #0176d3;
+    background-color: #f0f7ff;
+    box-shadow: 0 0 0 1px #0176d3;
+}
+
+.slds-visual-picker [type="radio"]:checked ~ label .slds-text-heading_small {
+    color: #0176d3;
+}
+
+.slds-visual-picker__figure span {
+    display: block;
+}
+
+.scrollable::-webkit-scrollbar {
+    width: 6px;
+}
+.scrollable::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 10px;
+}

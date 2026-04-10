@@ -1,0 +1,1082 @@
+<template>
+    <div class="workbench-container slds-is-relative">
+        
+        <!-- Performance Header -->
+        <header class="performance-header">
+            <!-- Row 1: Title & Actions -->
+            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_medium">
+                <div class="header-left">
+                    <h1 class="slds-text-heading_medium slds-m-bottom_xx-small">
+                        {displayName} <span class={statusBadgeClass}>{quote.Status__c}</span>
+                    </h1>
+                    <p class="slds-text-body_small slds-text-color_weak">Quote ID: {quote.Name} | Created: April 7, 2026</p>
+                </div>
+
+                <div class="header-actions">
+                    <!-- 1. Primary Save Action (Universal for any editable state) -->
+                    <template lwc:if={isEditable}>
+                        <lightning-button label="Save Changes" variant="brand" onclick={handleSave} class="slds-m-right_x-small"></lightning-button>
+                    </template>
+
+                    <!-- 2. Submission Action (User Persona strictly) -->
+                    <template lwc:if={showSubmitButton}>
+                        <lightning-button label="Submit for Approval" variant="neutral" icon-name="utility:submit" onclick={handleOpenSubmitModal} class="slds-m-right_x-small"></lightning-button>
+                    </template>
+
+                    <!-- 3. Approval Actions (Manager/Admin Persona) -->
+                    <template lwc:if={showApproveButton}>
+                        <lightning-button label="Approve" variant="success" icon-name="utility:check" onclick={handleOpenApproveModal} class="slds-m-right_x-small"></lightning-button>
+                    </template>
+                    <template lwc:if={showRejectButton}>
+                        <lightning-button label="Reject" variant="destructive" icon-name="utility:close" onclick={handleOpenRejectModal} class="slds-m-right_x-small"></lightning-button>
+                    </template>
+
+                    <!-- 4. Operational Actions -->
+                    <template lwc:if={isInReview}>
+                        <lightning-button label="Recall" variant="neutral" icon-name="utility:undo" onclick={handleOpenRecallModal} class="slds-m-right_x-small"></lightning-button>
+                    </template>
+
+                    <template lwc:if={showClearAllButton}>
+                        <lightning-button label="Clear All" variant="neutral" icon-name="utility:delete" onclick={handleClearAll} class="slds-m-left_x-small"></lightning-button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Row 2: Performance Metrics (Single Line) -->
+            <div class="header-metrics slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                <!-- Left Side: Financials & Margins -->
+                <div class="slds-grid slds-grid_vertical-align-center" style="gap: 1.5rem;">
+                    <div class="metric-item slds-grid slds-grid_vertical-align-center">
+                        <div class="metric-label slds-m-right_xx-small">Total:</div>
+                        <div class="metric-value"><lightning-formatted-number value={total} format-style="currency" currency-code="INR"></lightning-formatted-number></div>
+                    </div>
+                    <div class="metric-item slds-grid slds-grid_vertical-align-center">
+                        <div class="metric-label slds-m-right_xx-small">Subtotal:</div>
+                        <div class="metric-value"><lightning-formatted-number value={subTotal} format-style="currency" currency-code="INR"></lightning-formatted-number></div>
+                    </div>
+                    <template lwc:if={permissions.canViewMargin}>
+                        <div class="metric-item slds-grid slds-grid_vertical-align-center">
+                            <div class="metric-label slds-m-right_xx-small">Margin:</div>
+                            <div class="metric-value">
+                                <lightning-formatted-number value={marginAmount} format-style="currency" currency-code="INR"></lightning-formatted-number> 
+                                <span class="slds-text-color_weak slds-m-left_xx-small">({netMarginPercent}%)</span>
+                            </div>
+                        </div>
+                    </template>
+                    <div class="metric-item slds-grid slds-grid_vertical-align-center">
+                        <div class="metric-label slds-m-right_xx-small">Discount:</div>
+                        <div class="metric-value">
+                            <lightning-formatted-number value={discountAmount} format-style="currency" currency-code="INR"></lightning-formatted-number> 
+                            <span class="slds-text-color_weak slds-m-left_xx-small">({effectiveDiscountPercent}%)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side: Timeline -->
+                <div class="slds-grid slds-grid_vertical-align-center" style="gap: 1.5rem;">
+                    <div class="metric-item slds-grid slds-grid_vertical-align-center">
+                        <div class="metric-label slds-m-right_xx-small">Start Date:</div>
+                        <div class="metric-value">{formattedStartDate}</div>
+                    </div>
+                    <div class="metric-item slds-grid slds-grid_vertical-align-center">
+                        <div class="metric-label slds-m-right_xx-small">End Date:</div>
+                        <div class="metric-value">{formattedEndDate}</div>
+                    </div>
+                    <div class="metric-item slds-grid slds-grid_vertical-align-center">
+                        <div class="metric-label slds-m-right_xx-small">Period:</div>
+                        <div class="metric-value">{quote.Time_Period__c}</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content (Tabs) -->
+        <lightning-tabset variant="default">
+            
+            <!-- Summary Tab -->
+            <lightning-tab label="Summary" value="summary">
+                <div class="summary-container slds-p-around_large">
+                    
+                    <!-- 1. Metadata Overview (NATIVE CARD) -->
+                    <article class="slds-card slds-m-bottom_large">
+                        <div class="slds-card__body slds-card__body_inner">
+                            <div class="slds-grid slds-wrap slds-grid_align-spread">
+                                <div class="slds-col">
+                                    <div class="slds-form-element">
+                                        <label class="slds-form-element__label slds-text-color_weak">Account</label>
+                                        <div class="slds-form-element__control slds-text-body_regular" style="font-weight: 600; color: #0176d3;">{accountName}</div>
+                                    </div>
+                                </div>
+                                <div class="slds-col">
+                                    <div class="slds-form-element">
+                                        <label class="slds-form-element__label slds-text-color_weak">Valid Until</label>
+                                        <div class="slds-form-element__control slds-text-body_regular">{formattedEndDate}</div>
+                                    </div>
+                                </div>
+                                <div class="slds-col">
+                                    <div class="slds-form-element">
+                                        <label class="slds-form-element__label slds-text-color_weak">Time Period</label>
+                                        <div class="slds-form-element__control slds-text-body_regular">{quote.Time_Period__c} Months</div>
+                                    </div>
+                                </div>
+                                <div class="slds-col">
+                                    <div class="slds-form-element">
+                                        <label class="slds-form-element__label slds-text-color_weak">Status</label>
+                                        <div class="slds-form-element__control">
+                                            <span class={statusBadgeClass}>{quote.Status__c}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="slds-col">
+                                    <div class="slds-form-element">
+                                        <label class="slds-form-element__label slds-text-color_weak">Quote Owner</label>
+                                        <div class="slds-form-element__control slds-text-body_regular">Current User</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 2. Financial Metrics Row (NATIVE CARDS) -->
+                    <div class="slds-grid slds-gutters slds-m-bottom_large">
+                        <!-- Labor Card -->
+                        <template lwc:if={enablementSettings.showResources}>
+                            <div class="slds-col slds-size_1-of-3">
+                                <article class="slds-card slds-card_boundary">
+                                    <div class="slds-card__body slds-card__body_inner">
+                                        <div class="slds-media slds-media_center">
+                                            <div class="slds-media__figure">
+                                                <lightning-icon icon-name="standard:employee_organization" size="small"></lightning-icon>
+                                            </div>
+                                            <div class="slds-media__body">
+                                                <div class="slds-text-title_caps slds-text-color_weak">Labor Revenue</div>
+                                                <div class="slds-text-heading_medium" style="font-weight: 700;">
+                                                    <lightning-formatted-number value={laborStats.revenue} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <template lwc:if={permissions.canViewMargin}>
+                                            <div class="slds-m-top_medium slds-p-top_small slds-border_top slds-grid slds-grid_align-spread slds-text-body_small">
+                                                <span class="slds-text-color_weak">Cost: <lightning-formatted-number value={laborStats.cost} format-style="currency" currency-code="INR"></lightning-formatted-number></span>
+                                                <span class="slds-badge slds-theme_inverse" style="font-size: 0.65rem;">{laborStats.marginPercent}% Margin</span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </article>
+                            </div>
+                        </template>
+
+                        <!-- Product Card -->
+                        <template lwc:if={enablementSettings.showProducts}>
+                            <div class="slds-col slds-size_1-of-3">
+                                <article class="slds-card slds-card_boundary">
+                                    <div class="slds-card__body slds-card__body_inner">
+                                        <div class="slds-media slds-media_center">
+                                            <div class="slds-media__figure">
+                                                <lightning-icon icon-name="standard:product" size="small"></lightning-icon>
+                                            </div>
+                                            <div class="slds-media__body">
+                                                <div class="slds-text-title_caps slds-text-color_weak">Products Revenue</div>
+                                                <div class="slds-text-heading_medium" style="font-weight: 700;">
+                                                    <lightning-formatted-number value={productStats.revenue} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <template lwc:if={permissions.canViewMargin}>
+                                            <div class="slds-m-top_medium slds-p-top_small slds-border_top slds-grid slds-grid_align-spread slds-text-body_small">
+                                                <span class="slds-text-color_weak">Cost: <lightning-formatted-number value={productStats.cost} format-style="currency" currency-code="INR"></lightning-formatted-number></span>
+                                                <span class="slds-badge slds-theme_inverse" style="font-size: 0.65rem;">{productStats.marginPercent}% Margin</span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </article>
+                            </div>
+                        </template>
+
+                        <!-- Add-ons Card -->
+                        <template lwc:if={enablementSettings.showAddons}>
+                            <div class="slds-col slds-size_1-of-3">
+                                <article class="slds-card slds-card_boundary">
+                                    <div class="slds-card__body slds-card__body_inner">
+                                        <div class="slds-media slds-media_center">
+                                            <div class="slds-media__figure">
+                                                <lightning-icon icon-name="standard:service_contract" size="small"></lightning-icon>
+                                            </div>
+                                            <div class="slds-media__body">
+                                                <div class="slds-text-title_caps slds-text-color_weak">Add-ons Revenue</div>
+                                                <div class="slds-text-heading_medium" style="font-weight: 700;">
+                                                    <lightning-formatted-number value={addOnStats.revenue} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <template lwc:if={permissions.canViewMargin}>
+                                            <div class="slds-m-top_medium slds-p-top_small slds-border_top slds-grid slds-grid_align-spread slds-text-body_small">
+                                                <span class="slds-text-color_weak">Cost: <lightning-formatted-number value={addOnStats.cost} format-style="currency" currency-code="INR"></lightning-formatted-number></span>
+                                                <span class="slds-badge slds-theme_inverse" style="font-size: 0.65rem;">{addOnStats.marginPercent}% Margin</span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </article>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- 3. Visualization Section -->
+                    <div class="slds-grid slds-gutters">
+                        <!-- Chart Card -->
+                        <div class="slds-col slds-size_2-of-3">
+                            <article class="slds-card slds-card_boundary">
+                                <div class="slds-card__header slds-grid">
+                                    <header class="slds-media slds-media_center slds-has-flexi-truncate">
+                                        <div class="slds-media__figure">
+                                            <lightning-icon icon-name="utility:chart" size="small"></lightning-icon>
+                                        </div>
+                                        <div class="slds-media__body">
+                                            <h2 class="slds-card__header-title">
+                                                <span>Item Type Breakdown</span>
+                                            </h2>
+                                            <p class="slds-text-body_small slds-text-color_weak">Cost and margin distribution by item type</p>
+                                        </div>
+                                    </header>
+                                </div>
+                                <div class="slds-card__body slds-card__body_inner">
+                                    <div class="css-chart-container">
+                                        <template for:each={chartData} for:item="bar">
+                                            <template if:true={bar.hasData}>
+                                                <div key={bar.label} class="chart-column">
+                                                    <div class="chart-tooltip">
+                                                        <div class="tooltip-header">{bar.label} Breakdown</div>
+                                                        <div class="tooltip-row">
+                                                            <span>Cost:</span>
+                                                            <span class="tooltip-val">{bar.formattedCost}</span>
+                                                        </div>
+                                                        <div class="tooltip-row">
+                                                            <span>Margin:</span>
+                                                            <span class="tooltip-val">{bar.formattedMargin}</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="bar-group">
+                                                        <div class="bar bar-cost" style={bar.costHeight}></div>
+                                                        <div class={bar.marginClass} style={bar.marginHeight}></div>
+                                                    </div>
+                                                    <div class="column-label">{bar.label}</div>
+                                                </div>
+                                            </template>
+                                        </template>
+                                    </div>
+                                    <div class="chart-legend slds-m-top_large">
+                                        <div class="legend-item slds-m-right_medium">
+                                            <span class="legend-dot" style="background: #94a3b8;"></span>
+                                            <span>Cost</span>
+                                        </div>
+                                        <div class="legend-item">
+                                            <span class="legend-dot" style="background: #0176d3;"></span>
+                                            <span>Margin</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+
+                        <!-- Sidebar Cards -->
+                        <div class="slds-col slds-size_1-of-3">
+                            <article class="slds-card slds-card_boundary slds-m-bottom_medium">
+                                <div class="slds-card__header slds-grid">
+                                    <header class="slds-media slds-media_center slds-has-flexi-truncate">
+                                        <div class="slds-media__body">
+                                            <h2 class="slds-card__header-title">
+                                                <lightning-icon icon-name="utility:approval" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                                <span>Approval History</span>
+                                            </h2>
+                                        </div>
+                                    </header>
+                                </div>
+                                <div class="slds-card__body slds-card__body_inner" style="max-height: 250px; overflow-y: auto;">
+                                    <template lwc:if={hasApprovalHistory}>
+                                        <template for:each={approvalHistory} for:item="entry">
+                                            <div key={entry.id} class="slds-media slds-m-bottom_small">
+                                                <div class="slds-media__figure">
+                                                    <span class="slds-avatar slds-avatar_circle slds-avatar_small" style="background: #0176d3; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                                                        {entry.initials}
+                                                    </span>
+                                                </div>
+                                                <div class="slds-media__body">
+                                                    <div class="slds-text-body_small"><strong>{entry.actedByName}</strong> {entry.actionLabel}</div>
+                                                    <template lwc:if={entry.comments}>
+                                                        <div class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small" style="font-style: italic;">"{entry.comments}"</div>
+                                                    </template>
+                                                    <div class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small">{entry.relativeTime}</div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </template>
+                                    <template lwc:else>
+                                        <div class="slds-text-align_center slds-p-around_medium slds-text-color_weak">
+                                            <p style="font-size: 0.8125rem;">No approval history available.</p>
+                                        </div>
+                                    </template>
+                                </div>
+                            </article>
+
+                            <article class="slds-card slds-card_boundary">
+                                <div class="slds-card__header slds-grid">
+                                    <header class="slds-media slds-media_center slds-has-flexi-truncate">
+                                        <div class="slds-media__body">
+                                            <h2 class="slds-card__header-title">
+                                                <lightning-icon icon-name="utility:preview" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                                <span>Audit Trail</span>
+                                            </h2>
+                                        </div>
+                                    </header>
+                                </div>
+                                <div class="slds-card__body slds-card__body_inner slds-text-align_center slds-p-around_medium">
+                                    <p class="slds-text-body_small slds-text-color_weak">Tracking changes to quote line items.</p>
+                                    <lightning-button variant="base" label="View History (0)" class="slds-m-top_small"></lightning-button>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+
+                    <!-- 4. Phase Breakdown Table (NEW) -->
+                    <article class="slds-card slds-card_boundary slds-m-top_large">
+                        <div class="slds-card__header slds-grid">
+                            <header class="slds-media slds-media_center slds-has-flexi-truncate">
+                                <div class="slds-media__figure">
+                                    <lightning-icon icon-name="utility:table" size="small"></lightning-icon>
+                                </div>
+                                <div class="slds-media__body">
+                                    <h2 class="slds-card__header-title">
+                                        <span>Phase Breakdown</span>
+                                    </h2>
+                                </div>
+                            </header>
+                        </div>
+                        <div class="slds-card__body slds-card__body_inner">
+                            <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_fixed-layout">
+                                <thead>
+                                    <tr class="slds-line-height_reset" style="background: #f8fafc;">
+                                        <th style="width: 25%;">Phase</th>
+                                        <template lwc:if={enablementSettings.showResources}><th class="slds-text-align_right">Labor</th></template>
+                                        <template lwc:if={enablementSettings.showProducts}><th class="slds-text-align_right">Products</th></template>
+                                        <template lwc:if={enablementSettings.showAddons}><th class="slds-text-align_right">Add-ons</th></template>
+                                        <th class="slds-text-align_right">Total</th>
+                                        <th class="slds-text-align_center" style="width: 100px;">Items</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={phaseStats} for:item="p">
+                                        <tr key={p.name}>
+                                            <td style="font-weight: 600;">{p.name}</td>
+                                            <template lwc:if={enablementSettings.showResources}><td class="slds-text-align_right"><lightning-formatted-number value={p.labor} format-style="currency" currency-code="INR"></lightning-formatted-number></td></template>
+                                            <template lwc:if={enablementSettings.showProducts}><td class="slds-text-align_right"><lightning-formatted-number value={p.products} format-style="currency" currency-code="INR"></lightning-formatted-number></td></template>
+                                            <template lwc:if={enablementSettings.showAddons}><td class="slds-text-align_right"><lightning-formatted-number value={p.addOns} format-style="currency" currency-code="INR"></lightning-formatted-number></td></template>
+                                            <td class="slds-text-align_right" style="font-weight: 700; color: #0176d3;"><lightning-formatted-number value={p.total} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                            <td class="slds-text-align_center"><span class="slds-badge">{p.count}</span></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                </div>
+            </lightning-tab>
+>
+
+            <!-- Line Items Tab (The Workbench) -->
+            <lightning-tab label="Line Items" value="lineitems">
+                <div class="slds-p-around_large slds-p-bottom_xx-large">
+                    <!-- Read-only banner when quote is locked -->
+                    <template lwc:if={isReadOnly}>
+                        <div class="readonly-banner slds-m-bottom_small">
+                            <lightning-icon icon-name="utility:lock" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                            <span>This quote is <strong>{quote.Status__c}</strong> and is locked for editing. No changes can be made to line items.</span>
+                        </div>
+                    </template>
+
+                    <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_small">
+                        <div class="slds-text-title_caps slds-text-color_weak slds-m-right_medium">Active Phase: <strong>{activePhase}</strong></div>
+                        <div class="slds-col_filler"></div>
+                        <!-- Only show Add Phase and Add Item when quote is editable -->
+                        <template lwc:if={isEditable}>
+                            <button class="slds-button slds-button_neutral slds-m-right_x-small" onclick={handleAddPhase}>+ Add Phase</button>
+                            <button class="slds-button slds-button_brand" onclick={openQuoteItemSelector}>+ Add Item</button>
+                        </template>
+                    </div>
+
+                    <div style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; background: white;">
+                        <table class="slds-table slds-table_cell-buffer slds-table_bordered" style="width: 100%;">
+                            <thead>
+                                <tr class="slds-line-height_reset" style="background-color: #f8fafc; font-weight: 600;">
+                                    <th style="width: 3rem;"><div class="slds-truncate slds-assistive-text">Select</div></th>
+                                    <th style="width: 25%;"><div class="slds-truncate">Name</div></th>
+                                    <th style="width: 150px;"><div class="slds-truncate">Start Date</div></th>
+                                    <th style="width: 100px;"><div class="slds-truncate">End Date</div></th>
+                                    <th style="width: 130px;"><div class="slds-truncate">Quantity</div></th>
+                                    <th style="width: 120px;"><div class="slds-truncate">Duration</div></th>
+                                    <th style="width: 100px;"><div class="slds-truncate">Base Rate</div></th>
+                                    <th style="width: 100px;"><div class="slds-truncate">Unit Price</div></th>
+                                    <th style="width: 100px;"><div class="slds-truncate">Discount %</div></th>
+                                    <th style="width: 120px;" class="slds-text-align_right"><div class="slds-truncate">Total Price</div></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={groupedLineItems} for:item="phase">
+                                    <!-- Phase Header Row -->
+                                    <tr key={phase.name} class={phase.headerClass} onclick={handleSetTargetPhase} data-phase={phase.name} style="cursor: pointer;">
+                                        <td colspan="9">
+                                            <div class="slds-grid slds-grid_vertical-align-center">
+                                                <lightning-button-icon 
+                                                    icon-name={phase.chevronIcon} 
+                                                    variant="bare" 
+                                                    onclick={togglePhase} 
+                                                    data-phase={phase.name} 
+                                                    class="slds-m-right_x-small">
+                                                </lightning-button-icon>
+                                                <lightning-icon icon-name="utility:layers" size="xx-small" class="slds-m-right_x-small"></lightning-icon>
+                                                
+                                                <template lwc:if={phase.isEditing}>
+                                                    <lightning-input 
+                                                        type="text" 
+                                                        variant="label-hidden" 
+                                                        value={phaseRenameValue} 
+                                                        onchange={handlePhaseRenameChange}
+                                                        onblur={handleFinishPhaseRename}
+                                                        onkeyup={handlePhaseRenameKeyUp}
+                                                        class="phase-rename-input"
+                                                        autofocus>
+                                                    </lightning-input>
+                                                </template>
+                                                <template lwc:else>
+                                                    <span class="phase-name" onclick={handleStartPhaseRename} data-phase={phase.name}>{phase.name} Phase</span>
+                                                </template>
+
+                                                <template if:true={phase.isActive}>
+                                                    <span class="active-badge slds-m-left_small">Targeting</span>
+                                                </template>
+                                                <template if:false={phase.isActive}>
+                                                    <span class="slds-text-body_small slds-text-color_weak slds-m-left_small">(Click to set target)</span>
+                                                </template>
+                                            </div>
+                                        </td>
+                                        <td class="slds-text-align_right phase-total">
+                                            <lightning-formatted-number value={phase.total} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Phase Items -->
+                                    <template if:false={phase.isCollapsed}>
+                                        <template if:true={phase.hasItems}>
+                                            <template for:each={phase.items} for:item="item">
+                                                <tr key={item.rowId} class="slds-hint-parent">
+                                                    <!-- Delete button: only shown when editable -->
+                                                    <td class="slds-text-align_right" style="width: 32px;">
+                                                        <template lwc:if={isEditable}>
+                                                            <lightning-button-icon icon-name="utility:delete" variant="bare" onclick={removeLineItem} data-id={item.rowId} alternative-text="Remove" title="Remove"></lightning-button-icon>
+                                                        </template>
+                                                    </td>
+                                                    <td>
+                                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                                            <lightning-icon icon-name={item.icon} size="x-small" class="slds-m-right_x-small" style="--sds-c-icon-color-foreground-default: #706e6b;"></lightning-icon>
+                                                            <span class="slds-truncate" style="max-width: 150px;" title={item.name}>{item.name}</span>
+                                                            <div class="slds-m-left_auto">
+                                                                <lightning-button-menu 
+                                                                    icon-name="utility:forward" 
+                                                                    variant="bare" 
+                                                                    onselect={handleMoveToPhase} 
+                                                                    data-id={item.rowId} 
+                                                                    alternative-text="Move to Stage" 
+                                                                    title="Move to Stage"
+                                                                    menu-alignment="right">
+                                                                    <template for:each={phase.phaseOptions} for:item="opt">
+                                                                        <lightning-menu-item 
+                                                                            key={opt.value} 
+                                                                            label={opt.label} 
+                                                                            value={opt.value}
+                                                                            checked={phase.isActive}>
+                                                                        </lightning-menu-item>
+                                                                    </template>
+                                                                </lightning-button-menu>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <!-- Start Date: editable only when not locked -->
+                                                    <template lwc:if={isEditable}>
+                                                        <td onclick={handleEditCell} data-id={item.rowId} data-field="startDate" class="editable-cell">
+                                                            <template lwc:if={item.isEditingStartDate}>
+                                                                <lightning-input 
+                                                                    type="date" 
+                                                                    variant="label-hidden" 
+                                                                    value={item.startDate} 
+                                                                    data-id={item.rowId}
+                                                                    onchange={handleStartDateChange}
+                                                                    onblur={handleCellBlur}
+                                                                    onkeyup={handleEditKeyUp}
+                                                                    min={today}
+                                                                    style="width: 125px;"
+                                                                    autofocus>
+                                                                </lightning-input>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                <span class="slds-text-color_weak">{item.displayStartDate}</span>
+                                                            </template>
+                                                        </td>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <td><span class="slds-text-color_weak">{item.displayStartDate}</span></td>
+                                                    </template>
+                                                    <td><span class="slds-text-color_weak">{item.displayEndDate}</span></td>
+                                                    <!-- Quantity: editable only when not locked -->
+                                                    <template lwc:if={isEditable}>
+                                                        <td onclick={handleEditCell} data-id={item.rowId} data-field="Quantity__c" class="editable-cell">
+                                                            <template lwc:if={item.isEditingQuantity}>
+                                                                <div class="slds-grid slds-grid_vertical-align-center">
+                                                                    <lightning-input 
+                                                                        type="number" 
+                                                                        variant="label-hidden" 
+                                                                        value={item.Quantity__c} 
+                                                                        data-id={item.rowId}
+                                                                        onchange={handleQuantityChange}
+                                                                        onblur={handleCellBlur}
+                                                                        onkeyup={handleEditKeyUp}
+                                                                        onfocus={handleInputFocus}
+                                                                        min="0"
+                                                                        step="any"
+                                                                        style="width: 50px; display: inline-block;"
+                                                                        class="slds-m-right_xx-small"
+                                                                        autofocus>
+                                                                    </lightning-input>
+                                                                    <span class="slds-text-color_weak">{item.billingUnitLabel}</span>
+                                                                </div>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                <span>{item.Quantity__c} {item.billingUnitLabel}</span>
+                                                            </template>
+                                                        </td>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <td><span>{item.Quantity__c} {item.billingUnitLabel}</span></td>
+                                                    </template>
+
+                                                    <!-- Duration: editable for Resource Roles when not locked -->
+                                                    <template lwc:if={isEditable}>
+                                                        <template lwc:if={item.canShowDuration}>
+                                                            <td onclick={handleEditCell} data-id={item.rowId} data-field="Duration__c" class="editable-cell">
+                                                                <template lwc:if={item.isEditingDuration}>
+                                                                    <div class="slds-grid slds-grid_vertical-align-center">
+                                                                        <lightning-input 
+                                                                            type="number" 
+                                                                            variant="label-hidden" 
+                                                                            value={item.Duration__c} 
+                                                                            data-id={item.rowId}
+                                                                            onchange={handleDurationChange}
+                                                                            onblur={handleCellBlur}
+                                                                            onkeyup={handleEditKeyUp}
+                                                                            onfocus={handleInputFocus}
+                                                                            min="0.5"
+                                                                            step="0.5"
+                                                                            style="width: 50px; display: inline-block;"
+                                                                            class="slds-m-right_xx-small"
+                                                                            autofocus>
+                                                                        </lightning-input>
+                                                                        <span class="slds-text-color_weak">{item.billingUnit}</span>
+                                                                    </div>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    <span>{item.Duration__c} {item.billingUnit}</span>
+                                                                </template>
+                                                            </td>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            <td><span class="slds-text-color_weak">—</span></td>
+                                                        </template>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <template lwc:if={item.canShowDuration}>
+                                                            <td><span>{item.Duration__c} {item.billingUnit}</span></td>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            <td><span class="slds-text-color_weak">—</span></td>
+                                                        </template>
+                                                    </template>
+
+                                                    <!-- Base Rate: editable only when not locked -->
+                                                    <template lwc:if={isEditable}>
+                                                        <td onclick={handleEditCell} data-id={item.rowId} data-field="rate" class="editable-cell">
+                                                            <template lwc:if={item.isEditingRate}>
+                                                                <lightning-input 
+                                                                    type="number" 
+                                                                    variant="label-hidden" 
+                                                                    value={item.rate} 
+                                                                    data-id={item.rowId}
+                                                                    onchange={handleRateChange}
+                                                                    onblur={handleCellBlur}
+                                                                    onkeyup={handleEditKeyUp}
+                                                                    onfocus={handleInputFocus}
+                                                                    formatter="currency"
+                                                                    step="0.01"
+                                                                    style="width: 100px;"
+                                                                    autofocus>
+                                                                </lightning-input>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                <lightning-formatted-number value={item.rate} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                                            </template>
+                                                        </td>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <td><lightning-formatted-number value={item.rate} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                                    </template>
+
+                                                    <!-- Unit Price: always read-only (computed) -->
+                                                    <td><lightning-formatted-number value={item.unitPrice} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+
+                                                    <!-- Discount: editable only when not locked -->
+                                                    <template lwc:if={isEditable}>
+                                                        <td onclick={handleEditCell} data-id={item.rowId} data-field="Discount__c" class="editable-cell">
+                                                            <template lwc:if={item.isEditingDiscount}>
+                                                                <template lwc:if={permissions.canEditDiscount}>
+                                                                    <lightning-input 
+                                                                        type="number" 
+                                                                        variant="label-hidden" 
+                                                                        value={item.Discount__c} 
+                                                                        data-id={item.rowId}
+                                                                        onchange={handleDiscountChange}
+                                                                        onblur={handleCellBlur}
+                                                                        onkeyup={handleEditKeyUp}
+                                                                        onfocus={handleInputFocus}
+                                                                        min="0"
+                                                                        max="100"
+                                                                        formatter="percent-fixed"
+                                                                        style="width: 70px;"
+                                                                        autofocus>
+                                                                    </lightning-input>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    <div class="slds-text-color_error" style="font-size: 0.75rem;">Locked</div>
+                                                                </template>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                <span>{item.Discount__c}%</span>
+                                                            </template>
+                                                        </td>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <td><span>{item.Discount__c}%</span></td>
+                                                    </template>
+                                                    <td class="slds-text-align_right"><a href="javascript:void(0);" onclick={editLineItem} data-id={item.rowId}><lightning-formatted-number value={item.totalPrice} format-style="currency" currency-code="INR"></lightning-formatted-number></a></td>
+                                                </tr>
+                                            </template>
+                                        </template>
+                                        <template if:false={phase.hasItems}>
+                                            <tr key={phase.name}>
+                                                <td colspan="10" class="slds-text-align_center slds-p-around_medium slds-text-color_weak" style="font-style: italic; background: #fafafa;">
+                                                    No items in this phase. New items from the selector will be added here.
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </template>
+                                </template>
+                                <template if:false={quoteLineItems.length}>
+                                    <tr>
+                                        <td colspan="10" class="slds-text-align_center slds-p-around_large slds-text-color_weak">
+                                            No line items added. Click "+ Add Item" to populate the quote.
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        <tfoot style="background-color: #f8fafc; font-weight: bold; border-top: 2px solid #e2e8f0;">
+                            <tr>
+                                <td colspan="9" class="slds-text-align_right" style="padding-right: 1rem;">Total</td>
+                                <td class="slds-text-align_right slds-text-color_success" style="padding-right: 12px;"><lightning-formatted-number value={total} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                            </tr>
+                        </tfoot>
+                        </table>
+                    </div>
+
+                </div>
+            </lightning-tab>
+
+            <!-- Timeline Tab (Visual Gantt) -->
+            <lightning-tab label="Timeline" value="timeline">
+                <div class="timeline-container">
+                    
+                    <!-- 1. Timeline Header/Legend -->
+                    <div class="timeline-toolbar slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-p-horizontal_medium slds-p-vertical_small" style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                        <div class="legend slds-grid" style="gap: 1.5rem;">
+                            <div class="legend-item slds-grid slds-grid_vertical-align-center">
+                                <span class="legend-dot dot-product"></span>
+                                <span class="slds-text-body_small">Product</span>
+                            </div>
+                            <div class="legend-item slds-grid slds-grid_vertical-align-center">
+                                <span class="legend-dot dot-addon"></span>
+                                <span class="slds-text-body_small">Add-on</span>
+                            </div>
+                            <div class="legend-item slds-grid slds-grid_vertical-align-center">
+                                <span class="legend-dot dot-role"></span>
+                                <span class="slds-text-body_small">Resource Role</span>
+                            </div>
+                        </div>
+                        <button class="slds-button slds-button_brand slds-button_icon-inverse" onclick={handleAddMilestone}>
+                            <lightning-icon icon-name="utility:add" variant="inverse" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                            Add Milestone
+                        </button>
+                    </div>
+
+                    <!-- 2. Main Timeline Grid -->
+                    <div class="gantt-wrapper">
+                        <!-- Left Sidebar: Phase/Item Titles -->
+                        <div class="gantt-sidebar">
+                            <div class="sidebar-header-row slds-grid slds-grid_vertical-align-center">
+                                <div class="sidebar-header slds-col slds-p-left_medium">Issues</div>
+                                <div class="sidebar-header duration-col slds-p-right_medium">Duration</div>
+                            </div>
+                            
+                            <template for:each={timelineData} for:item="phase">
+                                <template if:true={phase.hasItems}>
+                                    <div key={phase.name} class="phase-group">
+                                        <div class="sidebar-phase-name slds-p-left_medium">{phase.name} Phase</div>
+                                        <template for:each={phase.timelineItems} for:item="row">
+                                            <div key={row.rowId} class="sidebar-row slds-grid slds-grid_vertical-align-center">
+                                                <div class="slds-col slds-p-left_medium slds-truncate slds-grid slds-grid_vertical-align-center">
+                                                    <span class="row-name" title={row.name}>{row.name}</span>
+                                                </div>
+                                                <div class="row-duration slds-p-right_medium">{row.durationLabel}</div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </template>
+                        </div>
+
+                        <!-- Right Grid: Timeline Axis & Bars -->
+                        <div class="gantt-grid-scroll">
+                            <div class="gantt-grid" style={widthStyle}>
+                                <!-- Month Headers -->
+                                <div class="month-header-row slds-grid">
+                                    <template for:each={timelineConfig.months} for:item="month">
+                                        <div key={month.id} class="month-label slds-col slds-text-align_center">
+                                            <div class="month-year">{month.year}</div>
+                                            <div class="month-name">{month.label}</div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <!-- Grid Lines & Bars Layer -->
+                                <div class="timeline-main-layer">
+                                    <!-- Vertical Grid Lines -->
+                                    <div class="grid-lines-container slds-grid">
+                                        <template for:each={timelineConfig.months} for:item="month">
+                                            <div key={month.id} class="grid-line slds-col"></div>
+                                        </template>
+                                    </div>
+
+                                    <!-- Bars Layer -->
+                                    <div class="bars-container">
+                                        <template for:each={timelineData} for:item="phase">
+                                            <template if:true={phase.hasItems}>
+                                                <div key={phase.name} class="phase-bars-group">
+                                                    <div class="row-height-placeholder header-height"></div>
+                                                    <template for:each={phase.timelineItems} for:item="row">
+                                                        <div key={row.rowId} class="row-height-placeholder item-height">
+                                                            <div class={row.colorClass} style={row.barStyle}>
+                                                                <lightning-icon icon-name={row.icon} size="xx-small" variant="inverse" class="slds-m-right_xx-small bar-icon"></lightning-icon>
+                                                                <span class="bar-label slds-truncate">{row.name}</span>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </lightning-tab>
+
+            <!-- Generated PDFs Tab -->
+            <lightning-tab label="Generated PDFs" value="pdfs">
+                <div class="slds-p-around_large doc-history-container">
+                    
+                    <!-- Notes & Actions Area -->
+                    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-end slds-m-bottom_large">
+                        <div class="slds-col slds-size_1-of-2">
+                            <lightning-input 
+                                label="Generation Notes" 
+                                placeholder="e.g., Client requested 10% discount..."
+                                value={documentNotes}
+                                onchange={handleNotesChange}
+                                class="custom-note-input">
+                            </lightning-input>
+                        </div>
+                        <div class="slds-col">
+                            <lightning-button 
+                                label="Generate New Version" 
+                                variant="brand" 
+                                icon-name="utility:file" 
+                                onclick={handleGeneratePDF}
+                                disabled={isGeneratingPDF}>
+                            </lightning-button>
+                        </div>
+                    </div>
+
+                    <h3 class="slds-text-heading_small slds-m-bottom_medium">PDF Versions</h3>
+
+                    <template if:true={generatedFiles.length}>
+                        <div class="doc-table-wrapper">
+                            <table class="slds-table slds-table_bordered slds-no-row-hover doc-version-table">
+                                <thead>
+                                    <tr class="slds-line-height_reset">
+                                        <th style="width: 50px;">#</th>
+                                        <th style="width: 100px;">Version</th>
+                                        <th>Notes</th>
+                                        <th style="width: 140px;">Total</th>
+                                        <th style="width: 140px;">Margin</th>
+                                        <th style="width: 150px;">Created</th>
+                                        <th style="width: 150px;">Created By</th>
+                                        <th style="width: 120px;" class="slds-text-align_right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={processedFiles} for:item="file" for:index="idx">
+                                        <tr key={file.id} class="doc-row">
+                                            <td>{file.index}</td>
+                                            <td>
+                                                <div class="slds-grid slds-grid_vertical-align-center">
+                                                    <span class={file.versionClass}>v{file.version}</span>
+                                                    <template if:true={file.isLatest}>
+                                                        <span class="slds-badge slds-theme_success slds-m-left_x-small latest-badge">Latest</span>
+                                                    </template>
+                                                </div>
+                                            </td>
+                                            <td class="slds-cell-wrap notes-cell">{file.notes}</td>
+                                            <td>
+                                                <lightning-formatted-number value={file.total} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                            </td>
+                                            <td>
+                                                <div class="slds-grid slds-grid_vertical-align-center">
+                                                    <lightning-formatted-number value={file.margin} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                                </div>
+                                            </td>
+                                            <td class="slds-text-color_weak">{file.relativeTime}</td>
+                                            <td>{file.createdBy}</td>
+                                            <td class="slds-text-align_right actions-cell">
+                                                <lightning-button-icon icon-name="utility:email" variant="container" size="small" title="Email to Contacts" onclick={handleOpenEmailModal} data-id={file.id} data-versionid={file.versionId} class="slds-m-right_xx-small"></lightning-button-icon>
+                                                <lightning-button-icon icon-name="utility:preview" variant="container" size="small" title="View" onclick={handleViewFile} data-id={file.id}></lightning-button-icon>
+                                                <a href={file.downloadUrl} download title="Download" class="slds-m-horizontal_xx-small">
+                                                    <lightning-button-icon icon-name="utility:download" variant="container" size="small"></lightning-button-icon>
+                                                </a>
+                                                <lightning-button-icon icon-name="utility:delete" variant="container" size="small" title="Delete" onclick={handleDeleteFile} data-id={file.id} class="delete-icon"></lightning-button-icon>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+
+                    <template if:false={generatedFiles.length}>
+                        <div class="empty-state slds-text-align_center slds-p-around_xx-large">
+                            <div class="empty-icon-circular slds-m-horizontal_auto">
+                                <lightning-icon icon-name="utility:file" size="large"></lightning-icon>
+                            </div>
+                            <h3 class="slds-text-heading_small slds-m-top_medium">No documents generated</h3>
+                            <p class="slds-text-color_weak slds-m-top_x-small">Generate a PDF document to see it in your history here.</p>
+                        </div>
+                    </template>
+                </div>
+            </lightning-tab>
+        </lightning-tabset>
+
+
+
+        <!-- Email Selection Modal -->
+        <template if:true={isEmailModalOpen}>
+            <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_small">
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" title="Close" onclick={handleCloseEmailModal}>
+                            <lightning-icon icon-name="utility:close" size="small" variant="inverse"></lightning-icon>
+                        </button>
+                        <h2 class="slds-text-heading_medium">Email Quote Proposal</h2>
+                    </header>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <div class="slds-grid slds-gutters">
+                            <!-- Left: Contact Selection -->
+                            <div class="slds-col slds-size_1-of-2 slds-border_right">
+                                <h3 class="slds-text-title_caps slds-m-bottom_small">Select Recipients</h3>
+                                <div class="contact-list slds-scrollable_y" style="max-height: 300px;">
+                                    <template if:true={accountContacts.length}>
+                                        <template for:each={accountContacts} for:item="contact">
+                                            <div key={contact.Id} class="contact-item slds-p-around_x-small slds-grid slds-grid_vertical-align-center">
+                                                <lightning-input 
+                                                    type="checkbox" 
+                                                    data-id={contact.Id} 
+                                                    onchange={handleContactToggle}
+                                                    class="slds-m-right_small">
+                                                </lightning-input>
+                                                <div class="slds-col">
+                                                    <div class="slds-text-body_regular slds-text-color_default">{contact.Name}</div>
+                                                    <div class="slds-text-body_small slds-text-color_weak">{contact.Email}</div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </template>
+                                    <template if:false={accountContacts.length}>
+                                        <div class="slds-align_absolute-center slds-p-around_large slds-text-color_weak">
+                                            No contacts found for this account.
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <!-- Ad-hoc Email Input -->
+                                <div class="slds-m-top_large slds-p-top_small slds-border_top">
+                                    <lightning-input 
+                                        type="email" 
+                                        label="Manual Recipients" 
+                                        placeholder="e.g., manager@client.com, legal@client.com"
+                                        value={additionalEmailRecipients}
+                                        onchange={handleAdditionalEmailChange}
+                                        field-level-help="Separate multiple email addresses with commas or semicolons.">
+                                    </lightning-input>
+                                </div>
+                            </div>
+                            <!-- Right: Email Content -->
+                            <div class="slds-col slds-size_1-of-2">
+                                <h3 class="slds-text-title_caps slds-m-bottom_small">Message Details</h3>
+                                <lightning-input label="Subject" value={emailSubject} onchange={handleSubjectChange} class="slds-m-bottom_small"></lightning-input>
+                                <lightning-textarea label="Body" value={emailBody} onchange={handleBodyChange} rows="6"></lightning-textarea>
+                                <div class="slds-m-top_medium slds-p-around_small slds-theme_shade slds-border_around slds-border_radius-medium">
+                                    <div class="slds-grid slds-grid_vertical-align-center">
+                                        <lightning-icon icon-name="doctype:pdf" size="small" class="slds-m-right_small"></lightning-icon>
+                                        <span class="slds-text-body_small slds-text-color_weak">Attachment: {selectedFileName}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <footer class="slds-modal__footer">
+                        <lightning-button label="Cancel" onclick={handleCloseEmailModal} class="slds-m-right_x-small"></lightning-button>
+                        <lightning-button label="Send Email" variant="brand" onclick={handleSendEmail} disabled={isSendingEmail}></lightning-button>
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+    </div>
+
+    <!-- ─── Submit for Approval Modal ─────────────────────────────────────────── -->
+    <template lwc:if={isSubmitModalOpen}>
+        <section role="dialog" aria-modal="true" class="slds-modal slds-fade-in-open approval-modal">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <button class="slds-button slds-button_icon slds-modal__close" onclick={closeAllApprovalModals}>
+                        <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                    </button>
+                    <h2 class="slds-text-heading_medium">Submit Quote for Approval</h2>
+                    <p class="slds-text-body_small slds-m-top_xx-small" style="color: #64748b;">Submit quote "{quote.Name}" for review. Provide submission comments below.</p>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label slds-m-bottom_xx-small" style="font-weight: 600;">Comments</label>
+                        <div class="slds-form-element__control">
+                            <textarea class="slds-textarea approval-textarea" placeholder="Enter submission comments..." onchange={handleApprovalCommentChange}></textarea>
+                        </div>
+                    </div>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" onclick={closeAllApprovalModals} class="slds-m-right_x-small"></lightning-button>
+                    <lightning-button label="Submit for Approval" variant="brand" icon-name="utility:submit" onclick={handleSubmitForApproval} disabled={isApprovalLoading}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- ─── Approve Modal ──────────────────────────────────────────────────── -->
+    <template lwc:if={isApproveModalOpen}>
+        <section role="dialog" aria-modal="true" class="slds-modal slds-fade-in-open approval-modal">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header approval-modal-approve">
+                    <button class="slds-button slds-button_icon slds-modal__close" onclick={closeAllApprovalModals}>
+                        <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                    </button>
+                    <h2 class="slds-text-heading_medium">Approve Quote</h2>
+                    <p class="slds-text-body_small slds-m-top_xx-small" style="color: #64748b;">Approve quote "{quote.Name}". This action cannot be undone.</p>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label slds-m-bottom_xx-small" style="font-weight: 600;">Comments</label>
+                        <div class="slds-form-element__control">
+                            <textarea class="slds-textarea approval-textarea" placeholder="Add approval comments (optional)..." onchange={handleApprovalCommentChange}></textarea>
+                        </div>
+                    </div>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" onclick={closeAllApprovalModals} class="slds-m-right_x-small"></lightning-button>
+                    <lightning-button label="Approve" variant="success" icon-name="utility:check" onclick={handleApproveQuote} disabled={isApprovalLoading}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- ─── Reject Modal ───────────────────────────────────────────────────── -->
+    <template lwc:if={isRejectModalOpen}>
+        <section role="dialog" aria-modal="true" class="slds-modal slds-fade-in-open approval-modal">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header approval-modal-reject">
+                    <button class="slds-button slds-button_icon slds-modal__close" onclick={closeAllApprovalModals}>
+                        <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                    </button>
+                    <h2 class="slds-text-heading_medium">Reject Quote</h2>
+                    <p class="slds-text-body_small slds-m-top_xx-small" style="color: #64748b;">Reject quote "{quote.Name}". A reason is required.</p>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label slds-m-bottom_xx-small" style="font-weight: 600;">Reason for Rejection <abbr title="required">*</abbr></label>
+                        <div class="slds-form-element__control">
+                            <textarea class="slds-textarea approval-textarea" placeholder="Describe why this quote is being rejected..." onchange={handleApprovalCommentChange}></textarea>
+                        </div>
+                    </div>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" onclick={closeAllApprovalModals} class="slds-m-right_x-small"></lightning-button>
+                    <lightning-button label="Reject" variant="destructive" icon-name="utility:close" onclick={handleRejectQuote} disabled={isApprovalLoading}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- ─── Recall Modal ──────────────────────────────────────────────────── -->
+    <template lwc:if={isRecallModalOpen}>
+        <section role="dialog" aria-modal="true" class="slds-modal slds-fade-in-open approval-modal">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <button class="slds-button slds-button_icon slds-modal__close" onclick={closeAllApprovalModals}>
+                        <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                    </button>
+                    <h2 class="slds-text-heading_medium">Recall Submission</h2>
+                    <p class="slds-text-body_small slds-m-top_xx-small" style="color: #64748b;">Recall quote "{quote.Name}" from review. It will return to Draft status.</p>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label slds-m-bottom_xx-small" style="font-weight: 600;">Comments (optional)</label>
+                        <div class="slds-form-element__control">
+                            <textarea class="slds-textarea approval-textarea" placeholder="Reason for recall..." onchange={handleApprovalCommentChange}></textarea>
+                        </div>
+                    </div>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" onclick={closeAllApprovalModals} class="slds-m-right_x-small"></lightning-button>
+                    <lightning-button label="Recall Submission" variant="neutral" icon-name="utility:undo" onclick={handleRecallQuote} disabled={isApprovalLoading}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+</template>

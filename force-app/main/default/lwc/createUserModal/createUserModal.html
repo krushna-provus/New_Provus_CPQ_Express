@@ -1,0 +1,122 @@
+<template>
+    <div class="sidebar-container">
+        <!-- SLDS Backdrop -->
+        <div class="slds-backdrop slds-backdrop_open" onclick={handleClose}></div>
+        
+        <!-- SLDS Panel (Right Side Drawer) -->
+        <section class="slds-panel slds-size_medium slds-panel_docked slds-panel_docked-right slds-is-open panel-drawer" aria-labelledby="panel-header-id">
+            <div class="slds-panel__header">
+                <h2 class="slds-panel__header-title slds-text-heading_small slds-truncate" id="panel-header-id">Create Team Member</h2>
+                <div class="slds-panel__header-actions">
+                    <lightning-button-icon 
+                        icon-name="utility:close" 
+                        variant="bare" 
+                        alternative-text="Close" 
+                        onclick={handleClose}>
+                    </lightning-button-icon>
+                </div>
+            </div>
+
+            <div class="slds-panel__body slds-p-around_medium scrollable">
+                <p class="slds-m-bottom_large slds-text-color_weak">Add a team member and select a role before submitting.</p>
+
+                <div class="slds-form slds-form_stacked">
+                    <!-- First Name & Last Name Grid -->
+                    <div class="slds-grid slds-gutters slds-m-bottom_medium">
+                        <div class="slds-col slds-size_1-of-2">
+                            <lightning-input 
+                                label="First Name" 
+                                placeholder="First Name" 
+                                required 
+                                data-field="firstName"
+                                onchange={handleInputChange}>
+                            </lightning-input>
+                        </div>
+                        <div class="slds-col slds-size_1-of-2">
+                            <lightning-input 
+                                label="Last Name" 
+                                placeholder="Last Name" 
+                                required 
+                                data-field="lastName"
+                                onchange={handleInputChange}>
+                            </lightning-input>
+                        </div>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="slds-form-element slds-m-bottom_medium">
+                        <lightning-input 
+                            type="email" 
+                            label="Email" 
+                            placeholder="email@example.com" 
+                            required 
+                            data-field="email"
+                            onchange={handleInputChange}
+                            field-level-help="Email will also be used as the default username.">
+                        </lightning-input>
+                    </div>
+
+                    <!-- Username -->
+                    <div class="slds-form-element slds-m-bottom_large">
+                        <lightning-input 
+                            label="Username" 
+                            placeholder="username@org.com" 
+                            required 
+                            data-field="username"
+                            onchange={handleInputChange}
+                            field-level-help="Must be in email format and be unique.">
+                        </lightning-input>
+                    </div>
+
+                    <!-- Role Selection (Visual Picker) -->
+                    <fieldset class="slds-form-element">
+                        <legend class="slds-form-element__legend slds-form-element__label">
+                            <abbr class="slds-required" title="required">* </abbr>Role Selection
+                        </legend>
+                        <div class="slds-form-element__control slds-p-top_x-small">
+                            <!-- Corrected Visual Picker Grouping -->
+                            <template for:each={roles} for:item="role">
+                                <div key={role.value} class="slds-visual-picker slds-visual-picker_vertical slds-m-bottom_small">
+                                    <input 
+                                        type="radio" 
+                                        id={role.value} 
+                                        value={role.value} 
+                                        name="roles" 
+                                        checked={role.checked}
+                                        onchange={handleRoleChange} />
+                                    <label for={role.value}>
+                                        <span class="slds-visual-picker__figure slds-visual-picker__text slds-align_absolute-center slds-p-around_medium">
+                                            <span>
+                                                <span class="slds-text-heading_small slds-m-bottom_xx-small">{role.label}</span>
+                                                <span class="slds-text-title slds-text-color_weak">{role.description}</span>
+                                            </span>
+                                        </span>
+                                        <span class="slds-icon_container slds-visual-picker__text-check">
+                                            <lightning-icon icon-name="utility:check" size="x-small" variant="inverse"></lightning-icon>
+                                        </span>
+                                    </label>
+                                </div>
+                            </template>
+                        </div>
+                    </fieldset>
+                </div>
+            </div>
+
+            <footer class="slds-panel__footer slds-p-around_medium">
+                <div class="slds-grid slds-grid_align-end">
+                    <lightning-button 
+                        label="Cancel" 
+                        onclick={handleClose} 
+                        class="slds-m-right_small">
+                    </lightning-button>
+                    <lightning-button 
+                        label="Create Member" 
+                        variant="brand" 
+                        onclick={handleSave} 
+                        loading={isLoading}>
+                    </lightning-button>
+                </div>
+            </footer>
+        </section>
+    </div>
+</template>
