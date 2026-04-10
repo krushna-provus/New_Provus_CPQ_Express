@@ -3,10 +3,13 @@
     <fullName>Prevent_Edit_When_Locked</fullName>
     <active>true</active>
     <description>Prevents any edits to a Quote record once its Status is Approved, Closed Won, or Closed Lost. Uses PRIORVALUE so that transitioning INTO a locked status (via ApprovalService) is still allowed.</description>
-    <errorConditionFormula>OR(
-    ISPICKVAL(PRIORVALUE(Status__c), &quot;Approved&quot;),
-    ISPICKVAL(PRIORVALUE(Status__c), &quot;Closed Won&quot;),
-    ISPICKVAL(PRIORVALUE(Status__c), &quot;Closed Lost&quot;)
+    <errorConditionFormula>AND(
+    OR(
+        ISPICKVAL(PRIORVALUE(Status__c), &quot;Approved&quot;),
+        ISPICKVAL(PRIORVALUE(Status__c), &quot;Closed Won&quot;),
+        ISPICKVAL(PRIORVALUE(Status__c), &quot;Closed Lost&quot;)
+    ),
+    NOT(ISCHANGED(Status__c))
 )</errorConditionFormula>
     <errorMessage>This quote is locked and cannot be edited. Approved or Closed quotes are read-only. Contact your administrator if changes are required.</errorMessage>
 </ValidationRule>

@@ -75,17 +75,18 @@ public with sharing class ListViewController {
 
     @AuraEnabled
     public static void deleteRecord(Id recordId, String objectName) {
-        String query = 'SELECT Id FROM ' + objectName + ' WHERE Id = :recordId LIMIT 1';
-        SObject record = Database.query(query);
-        delete record;
+        BaseDAO.doDelete(recordId);
     }
 
     @AuraEnabled
     public static void deleteRecords(List<Id> recordIds, String objectName) {
         if (recordIds == null || recordIds.isEmpty()) return;
-        String query = 'SELECT Id FROM ' + objectName + ' WHERE Id IN :recordIds';
-        List<SObject> records = Database.query(query);
-        delete records;
+        List<SObject> records = new List<SObject>();
+        for (Id rId : recordIds) {
+            SObject record = Id.valueOf(rId).getSObjectType().newSObject(rId);
+            records.add(record);
+        }
+        BaseDAO.doDelete(records);
     }
 
     public class PagedResult {
@@ -95,6 +96,6 @@ public with sharing class ListViewController {
 
     @AuraEnabled(cacheable=true)
     public static List<Account> getAccountOptions() {
-        return [SELECT Id, Name FROM Account ORDER BY Name LIMIT 100];
+        return AccountDAO.getAccounts();
     }
 }

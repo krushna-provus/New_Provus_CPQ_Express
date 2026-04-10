@@ -2,10 +2,8 @@ public with sharing class UserManagerController {
     
     @AuraEnabled(cacheable=true)
     public static Map<String, Object> getSeatStats() {
-        // In a real scenario, this might come from a custom setting or license counts
-        // For this demo/express app, we'll use some dummy logic with actual user counts
         Integer totalSeats = 5;
-        Integer usedSeats = [SELECT COUNT() FROM User WHERE IsActive = true AND (Profile.Name LIKE 'CPQ%' OR Profile.Name = 'System Administrator')];
+        Integer usedSeats = UserDAO.getActiveCPQUserCount();
         
         return new Map<String, Object>{
             'totalSeats' => totalSeats,
@@ -18,13 +16,8 @@ public with sharing class UserManagerController {
     public static String getUserPersona() {
         Id userId = UserInfo.getUserId();
         
-        // 1. Check for specific Permission Set assignments first (most reliable)
-        List<PermissionSetAssignment> assignments = [
-            SELECT PermissionSet.Name 
-            FROM PermissionSetAssignment 
-            WHERE AssigneeId = :userId 
-            AND PermissionSet.Name IN ('CPQ_Manager', 'CPQ_User')
-        ];
+        // 1. Check for specific Permission Set assignments first
+        List<PermissionSetAssignment> assignments = UserDAO.getPermissionSetAssignments(userId, new List<String>{'CPQ_Manager', 'CPQ_User'});
         
         String assignedPermSet = '';
         if (!assignments.isEmpty()) {
@@ -34,34 +27,24 @@ public with sharing class UserManagerController {
         if (assignedPermSet == 'CPQ_Manager') return 'Manager';
         if (assignedPermSet == 'CPQ_User') return 'User';
 
-        // 2. Fallback to Profile check for Admin or if no CPQ PermSet is found
-        String profileName = [SELECT Name FROM Profile WHERE Id = :UserInfo.getProfileId() LIMIT 1].Name;
+        // 2. Fallback to Profile check for Admin
+        String profileName = UserDAO.getProfileNameById(UserInfo.getProfileId());
         
         if (profileName.contains('System Administrator') || 
-            profileName.contains('CPQ Admin') || 
-            profileName.contains('CPQ Admin Profile')) {
+            profileName.contains('CPQ Admin')) {
             return 'Admin';
         }
 
-        // If it's a new user without permset yet, default based on profile name substring
         if (profileName.contains('Manager')) return 'Manager';
         if (profileName.contains('User')) return 'User';
         
-        return 'User'; // Default fallback
+        return 'User';
     }
 
     @AuraEnabled(cacheable=true)
     public static List<UserWrapper> getTeamMembers() {
         List<UserWrapper> members = new List<UserWrapper>();
-        
-        // Query users with their profiles and latest login
-        List<User> users = [
-            SELECT Id, Name, Email, Profile.Name, IsActive, LastLoginDate 
-            FROM User 
-            WHERE IsActive = true 
-            AND (Profile.Name LIKE 'CPQ%' OR Profile.Name = 'System Administrator')
-            ORDER BY Name ASC
-        ];
+        List<User> users = UserDAO.getActiveTeamMembers();
 
         for (User u : users) {
             members.add(new UserWrapper(u));
@@ -81,40 +64,23 @@ public with sharing class UserManagerController {
             String username = (String) userData.get('username');
             String persona = (String) userData.get('persona');
 
-            // 1. Resolve Profile ID
-            String profileName = '';
-            if (persona == 'Admin') profileName = 'CPQ Admin';
-            else if (persona == 'Manager') profileName = 'CPQ Manager Profile';
-            else profileName = 'CPQ User Profile';
-
-            List<Profile> profiles = [SELECT Id FROM Profile WHERE Name = :profileName LIMIT 1];
-            if (profiles.isEmpty()) {
-                throw new AuraHandledException('Profile not found: ' + profileName + '. Please ensure the profiles are created in the org.');
+            // 1. Resolve Profile
+            String profileName = (persona == 'Admin') ? 'CPQ Admin' : (persona == 'Manager' ? 'CPQ Manager Profile' : 'CPQ User Profile');
+            Profile p = UserDAO.getProfileByName(profileName);
+            if (p == null) {
+                throw new AuraHandledException('Profile not found: ' + profileName);
             }
-            Profile p = profiles[0];
 
-            // 1.2 Resolve Role ID
-            String roleDevName = '';
-            if (persona == 'Admin') roleDevName = 'System_Administrator';
-            else if (persona == 'Manager') roleDevName = 'Manager';
-            else roleDevName = 'User';
-
-            List<UserRole> roles = [SELECT Id FROM UserRole WHERE DeveloperName = :roleDevName LIMIT 1];
-            Id roleId = roles.isEmpty() ? null : roles[0].Id;
+            // 1.2 Resolve Role
+            String roleDevName = (persona == 'Admin') ? 'System_Administrator' : (persona == 'Manager' ? 'Manager' : 'User');
+            UserRole role = UserDAO.getUserRoleByDevName(roleDevName);
+            Id roleId = (role != null) ? role.Id : null;
 
             // 1.5 Find existing Manager if persona is User
             Id managerId = null;
             if (persona == 'User') {
-                List<User> managers = [
-                    SELECT Id FROM User 
-                    WHERE Profile.Name = 'CPQ Manager Profile' 
-                    AND IsActive = true 
-                    ORDER BY LastLoginDate DESC NULLS LAST 
-                    LIMIT 1
-                ];
-                if (!managers.isEmpty()) {
-                    managerId = managers[0].Id;
-                }
+                User m = UserDAO.getLatestActiveManager('CPQ Manager Profile');
+                if (m != null) managerId = m.Id;
             }
             
             // 2. Create User Record
@@ -134,23 +100,21 @@ public with sharing class UserManagerController {
                 UserRoleId = roleId
             );
 
-            insert newUser;
+            BaseDAO.doInsert(newUser);
 
-            // 3. Assign Permission Set based on Profile/Persona
+            // 3. Assign Permission Set
             if (persona == 'Manager' || persona == 'User') {
                 String permSetName = (persona == 'Manager') ? 'CPQ_Manager' : 'CPQ_User';
-                List<PermissionSet> permSets = [SELECT Id FROM PermissionSet WHERE Name = :permSetName LIMIT 1];
+                PermissionSet ps = UserDAO.getPermissionSetByName(permSetName);
                 
-                if (!permSets.isEmpty()) {
-                    PermissionSet ps = permSets[0];
-                    insert new PermissionSetAssignment(
+                if (ps != null) {
+                    BaseDAO.doInsert(new PermissionSetAssignment(
                         AssigneeId = newUser.Id,
                         PermissionSetId = ps.Id
-                    );
+                    ));
                 }
             }
         } catch (Exception e) {
-            System.debug('Error in createTeamMember: ' + e.getMessage());
             throw new AuraHandledException('Error creating team member: ' + e.getMessage());
         }
     }

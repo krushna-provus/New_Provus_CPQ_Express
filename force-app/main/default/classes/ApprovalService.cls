@@ -87,6 +87,14 @@ public with sharing class ApprovalService {
         createHistoryRecord(quoteId, 'Recalled', comments);
     }
 
+    @AuraEnabled
+    public static void closeQuote(Id quoteId, String comments) {
+        Quote__c q = [SELECT Id, Status__c FROM Quote__c WHERE Id = :quoteId LIMIT 1];
+        q.Status__c = 'Closed Won';
+        update q;
+        createHistoryRecord(quoteId, 'Closed', comments);
+    }
+
     // ─── Get Approval History ────────────────────────────────────────────────
     @AuraEnabled
     public static List<Map<String, Object>> getApprovalHistory(Id quoteId) {

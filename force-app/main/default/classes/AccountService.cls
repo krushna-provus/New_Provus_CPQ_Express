@@ -6,7 +6,7 @@ public with sharing class AccountService {
             throw new AuraHandledException('Account Name is required');
         }
 
-        return AccountDAO.insertAccount(acc);
+        return BaseDAO.doInsert(acc);
     }
 
     public static List<Account> getAllAccounts() {

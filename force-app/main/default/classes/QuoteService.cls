@@ -3,15 +3,7 @@ public with sharing class QuoteService {
     @AuraEnabled
     public static Id cloneQuote(Id quoteId, String newAccountId) {
         // 1. Fetch original Quote
-        Quote__c originalQuote = [
-            SELECT Account__c, Description__c, Discount__c, End_Date__c, 
-                   Margin__c, Quote_Name__c, 
-                   Start_Date__c, Status__c, SubTotal__c, 
-                   Time_Period__c, Total__c, Valid_Until__c
-            FROM Quote__c 
-            WHERE Id = :quoteId 
-            LIMIT 1
-        ];
+        Quote__c originalQuote = QuoteDAO.getRecordById(quoteId);
 
         // 2. Prepare cloned Quote
         Quote__c clonedQuote = originalQuote.clone(false, true, false, false);
@@ -21,14 +13,10 @@ public with sharing class QuoteService {
         
         // Reset Status to Draft for the clone
         clonedQuote.Status__c = 'Draft';
-        insert clonedQuote;
+        BaseDAO.doInsert(clonedQuote);
 
         // 3. Clone Quote Line Items
-        List<QuoteLineItem__c> originalItems = [
-            SELECT Description__c, Quantity__c, Unit_Price__c, Unit_Cost__c, Total__c, Margin_Percent__c
-            FROM QuoteLineItem__c 
-            WHERE Quote__c = :quoteId
-        ];
+        List<QuoteLineItem__c> originalItems = QuoteDAO.getLineItemsByQuoteId(quoteId);
 
         if (!originalItems.isEmpty()) {
             List<QuoteLineItem__c> clonedItems = new List<QuoteLineItem__c>();
@@ -37,7 +25,7 @@ public with sharing class QuoteService {
                 clonedItem.Quote__c = clonedQuote.Id;
                 clonedItems.add(clonedItem);
             }
-            insert clonedItems;
+            BaseDAO.doInsert(clonedItems);
         }
 
         return clonedQuote.Id;
@@ -46,9 +34,7 @@ public with sharing class QuoteService {
     @AuraEnabled
     public static Id createQuote(String quoteJson) {
         Quote__c quote = (Quote__c) JSON.deserialize(quoteJson, Quote__c.class);
-        
-        insert quote;
-        return quote.Id;
+        return BaseDAO.doInsert(quote);
     }
 
     // ─── Billing Hours Defaults ────────────────────────────────────────────────
@@ -89,11 +75,11 @@ public with sharing class QuoteService {
 
         // 🔹 Upsert Quote
         if (quote.Id != null) {
-            update quote;
-            // Clear existing lines to prevent duplicates since workbench sends all items
-            delete [SELECT Id FROM QuoteLineItem__c WHERE Quote__c = :quote.Id];
+            BaseDAO.doUpdate(quote);
+            // Clear existing lines to prevent duplicates
+            QuoteDAO.deleteLineItemsByQuoteId(quote.Id);
         } else {
-            insert quote;
+            BaseDAO.doInsert(quote);
         }
 
         Decimal grossSubTotal = 0;
@@ -166,7 +152,7 @@ public with sharing class QuoteService {
             linesToInsert.add(line);
         }
 
-        insert linesToInsert;
+        BaseDAO.doInsert(linesToInsert);
 
         // 🔥 Quote totals — discount is already baked into each line's Total__c
         // Store the EFFECTIVE DISCOUNT % across all line items
@@ -185,24 +171,14 @@ public with sharing class QuoteService {
         quote.Discount__c = effectiveDiscountPercent; 
         quote.Margin__c = (netLineTotal > 0 ? ((netLineTotal - totalCost) / netLineTotal * 100) : 0).setScale(2, System.RoundingMode.HALF_UP);
 
-        update quote;
+        BaseDAO.doUpdate(quote);
 
         return quote.Id;
     }
 
     @AuraEnabled(cacheable=true)
     public static List<Map<String, Object>> getQuoteLineItems(Id quoteId) {
-        List<QuoteLineItem__c> items = [
-            SELECT Id, Line_Item_Type__c, Inventory__c, Inventory__r.Inventory_Name__c, 
-                   Inventory__r.Billing_Unit__c, Inventory__r.Cost__c, 
-                   Resource_Role__c, Resource_Role__r.Resource_Name__c, 
-                   Resource_Role__r.Billing_Unit__c, Resource_Role__r.Cost__c,
-                   Quantity__c, Unit_Price__c, Unit_Cost__c, Total__c, Billing__c,
-                   Start_Date__c, End_Date__c, Discount__c, Base_Rate_Price__c, Base_Rate_Cost__c, Phase__c,
-                   Duration__c
-            FROM QuoteLineItem__c 
-            WHERE Quote__c = :quoteId
-        ];
+        List<QuoteLineItem__c> items = QuoteDAO.getLineItemsByQuoteId(quoteId);
 
         List<Map<String, Object>> results = new List<Map<String, Object>>();
         for (QuoteLineItem__c item : items) {
@@ -260,37 +236,21 @@ public with sharing class QuoteService {
     }
 
     public static void deleteQuote(Id quoteId) {
-        delete [SELECT Id FROM Quote__c WHERE Id = :quoteId];
+        BaseDAO.doDelete(new Quote__c(Id = quoteId));
     }
 
     @AuraEnabled
     public static Quote__c getQuoteDetails(Id quoteId) {
-        return [
-            SELECT Id, Name, Quote_Name__c, Account__c, Account__r.Name, 
-                   Status__c, Start_Date__c, End_Date__c, Time_Period__c, 
-                   Discount__c, SubTotal__c, Total__c, Margin__c, CreatedById
-            FROM Quote__c 
-            WHERE Id = :quoteId 
-            LIMIT 1
-        ];
+        return QuoteDAO.getRecordById(quoteId);
     }
 
     @AuraEnabled
     public static void generateQuotePDF(Id quoteId, String notes) {
         // 1. Fetch Quote Details for Metadata & Naming
-        Quote__c q = [
-            SELECT Name, Quote_Name__c, Total__c, Margin__c, SubTotal__c 
-            FROM Quote__c 
-            WHERE Id = :quoteId 
-            LIMIT 1
-        ];
+        Quote__c q = QuoteDAO.getRecordById(quoteId);
 
         // 2. Determine Version Number
-        Integer versionNumber = [
-            SELECT count() 
-            FROM ContentDocumentLink 
-            WHERE LinkedEntityId = :quoteId
-        ] + 1;
+        Integer versionNumber = DocumentDAO.getLinkCountByEntityId(quoteId) + 1;
 
         // 3. Prepare Page & Render PDF
         PageReference pdfPage = Page.QuotePDF;
@@ -321,37 +281,27 @@ public with sharing class QuoteService {
         cv.VersionData = pdfBlob;
         cv.Description = JSON.serialize(metadata);
         cv.IsMajorVersion = true;
-        insert cv;
+        BaseDAO.doInsert(cv);
         
         // 6. Link to Quote
-        Id conDocId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :cv.Id].ContentDocumentId;
+        Id conDocId = DocumentDAO.getContentDocumentIdByVersionId(cv.Id);
         
         ContentDocumentLink cdl = new ContentDocumentLink();
         cdl.ContentDocumentId = conDocId;
         cdl.LinkedEntityId = quoteId;
         cdl.ShareType = 'V';
         cdl.Visibility = 'AllUsers';
-        insert cdl;
+        BaseDAO.doInsert(cdl);
     }
 
     @AuraEnabled
     public static void deleteQuoteDocument(Id documentId) {
-        delete [SELECT Id FROM ContentDocument WHERE Id = :documentId];
+        BaseDAO.doDelete(new ContentDocument(Id = documentId));
     }
 
     @AuraEnabled(cacheable=true)
     public static List<Map<String, Object>> getGeneratedPDFs(Id quoteId) {
-        List<ContentDocumentLink> links = [
-            SELECT ContentDocumentId, 
-                   ContentDocument.Title, 
-                   ContentDocument.CreatedDate,
-                   ContentDocument.CreatedBy.Name,
-                   ContentDocument.LatestPublishedVersion.Description,
-                   ContentDocument.LatestPublishedVersionId
-            FROM ContentDocumentLink 
-            WHERE LinkedEntityId = :quoteId 
-            ORDER BY ContentDocument.CreatedDate DESC
-        ];
+        List<ContentDocumentLink> links = DocumentDAO.getLinksByLinkedEntityId(quoteId);
         
         List<Map<String, Object>> files = new List<Map<String, Object>>();
         for (ContentDocumentLink link : links) {
@@ -390,27 +340,17 @@ public with sharing class QuoteService {
 
     @AuraEnabled(cacheable=true)
     public static List<Contact> getQuoteContacts(Id quoteId) {
-        Quote__c q = [SELECT Account__c FROM Quote__c WHERE Id = :quoteId LIMIT 1];
+        Quote__c q = QuoteDAO.getRecordById(quoteId);
         if (q.Account__c == null) return new List<Contact>();
         
-        return [
-            SELECT Id, Name, Email, Title 
-            FROM Contact 
-            WHERE AccountId = :q.Account__c 
-            ORDER BY Name ASC
-        ];
+        return AccountDAO.getContactsByAccountId(q.Account__c);
     }
 
 
     @AuraEnabled
     public static void sendQuoteEmail(Id contentVersionId, List<Id> contactIds, String manualEmails, String subject, String body) {
         // 1. Fetch File Content
-        ContentVersion cv = [
-            SELECT Title, VersionData, PathOnClient, FileExtension 
-            FROM ContentVersion 
-            WHERE Id = :contentVersionId 
-            LIMIT 1
-        ];
+        ContentVersion cv = DocumentDAO.getVersionById(contentVersionId);
 
         List<Messaging.SingleEmailMessage> emails = new List<Messaging.SingleEmailMessage>();
         
@@ -465,6 +405,10 @@ public with sharing class QuoteService {
         attachment.setFileName(cv.PathOnClient);
         attachment.setBody(cv.VersionData);
         attachment.setContentType('application/pdf');
-        mail.setFileAttachments(new List<Messaging.EmailFileAttachment>{attachment});
+        Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{mail});
+    }
+
+    public static List<Quote__c> getDraftQuotes() {
+        return QuoteDAO.getAllQuotes();
     }
 }

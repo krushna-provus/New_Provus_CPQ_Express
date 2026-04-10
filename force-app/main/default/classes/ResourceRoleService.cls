@@ -15,7 +15,7 @@ public with sharing class ResourceRoleService {
             throw new AuraHandledException('Cost cannot be negative');
         }
 
-        return ResourceRoleDAO.insertResourceRole(rr);
+        return BaseDAO.doInsert(rr);
     }
 
     public static List<Resource_Role__c> getAllResourceRoles() {
