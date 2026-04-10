@@ -34,8 +34,7 @@ public with sharing class QuickAddController {
                 }
             }
 
-            insert record;
-            return record.Id;
+            return BaseDAO.doInsert(record);
 
         } catch (Exception e) {
             throw new AuraHandledException('Save Error: ' + e.getMessage());

@@ -6,7 +6,7 @@ public with sharing class InventoryService {
 
         validateInventory(inv);
 
-        return InventoryDAO.insertInventory(inv);
+        return BaseDAO.doInsert(inv);
     }
 
     public static Id createAddOn(Inventory__c inv) {
@@ -15,7 +15,7 @@ public with sharing class InventoryService {
 
         validateInventory(inv);
 
-        return InventoryDAO.insertInventory(inv);
+        return BaseDAO.doInsert(inv);
     }
 
     private static void validateInventory(Inventory__c inv) {
